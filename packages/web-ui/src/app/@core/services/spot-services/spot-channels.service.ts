@@ -4,6 +4,7 @@ import { WalletService } from 'src/app/@core/services/wallet.service';
 import { SpotMarketsService } from 'src/app/@core/services/spot-services/spot-markets.service';
 import { RpcService } from 'src/app/@core/services/rpc.service';
 import { RelayerWsService } from '../relayer-ws.service';
+import { environment } from 'src/environments/environment';
 
 export interface ChannelBalanceRow {
   channel: string;
@@ -30,10 +31,6 @@ export class SpotChannelsService {
   private pollId?: any;
   private isLoading = false;
 
-  /** relayer endpoints (testnet default) */
-  private baseUrl = 'https://ws.layerwallet.com/relayer';
-  private testUrl = 'https://ws.layerwallet.com/relayer';
-
   /** Store accounts like BalanceService */
   private accounts: { address: string; pubkey: string }[] = [];
 
@@ -52,9 +49,8 @@ export class SpotChannelsService {
 
   /** relayer selector (mirrors FuturesChannelsService) */
   private get relayerUrl(): string {
-    return String(this.rpcService.NETWORK).includes('TEST')
-      ? this.testUrl
-      : this.baseUrl;
+    const network = this.rpcService.NETWORK || 'LTC';
+    return environment.ENDPOINTS[network]?.relayerUrl || environment.ENDPOINTS.LTC.relayerUrl;
   }
 
   /** Start (or restart) polling */
@@ -184,10 +180,11 @@ export class SpotChannelsService {
           body: { params: [addr, propertyId] },
         }
       );
-      const rawRows: any[] = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.rows)
-          ? data.rows
+      const payload = data?.data?.result ?? data?.data ?? data?.result ?? data;
+      const rawRows: any[] = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.rows)
+          ? payload.rows
           : [];
 
       const rows = rawRows.map(row =>

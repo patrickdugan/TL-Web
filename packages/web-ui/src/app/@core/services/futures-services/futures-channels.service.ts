@@ -6,6 +6,7 @@ import { WalletService } from 'src/app/@core/services/wallet.service';
 import { FuturesMarketService } from 'src/app/@core/services/futures-services/futures-markets.service';
 import { RpcService, TNETWORK } from "../rpc.service";
 import { RelayerWsService } from '../relayer-ws.service';
+import { environment } from 'src/environments/environment';
 
 // NOTE: avoid import path issues by typing as any
 type FuturesMarketSvc = any;
@@ -34,8 +35,6 @@ export class FuturesChannelsService {
   private refreshMs = 20000;
   private pollId?: any;
   private isLoading = false;
-  private baseUrl = "https://ws.layerwallet.com/relayer";
-  private testUrl = "https://ws.layerwallet.com/relayer"
 
   private __rows$ = new BehaviorSubject<ChannelBalanceRow[]>([]);
   private __override: FutOverride | null = null;
@@ -52,9 +51,8 @@ export class FuturesChannelsService {
   refreshFuturesChannels(): void { this.refreshNow(); }
 
   private get relayerUrl(): string {
-    return String(this.rpcService.NETWORK).includes("TEST")
-      ? this.testUrl
-      : this.baseUrl;
+    const network = this.rpcService.NETWORK || 'LTC';
+    return environment.ENDPOINTS[network]?.relayerUrl || environment.ENDPOINTS.LTC.relayerUrl;
   }
 
   ngOnInit() {
@@ -145,8 +143,9 @@ export class FuturesChannelsService {
           body: { params: [addr, collateralPropertyId] },
         }
       );
-      console.log('data res in channel '+data)
-      const rawRows: any[] = Array.isArray(data) ? data : (Array.isArray(data?.rows) ? data.rows : []);
+      const payload = data?.data?.result ?? data?.data ?? data?.result ?? data;
+      console.log('data res in channel ' + JSON.stringify(payload));
+      const rawRows: any[] = Array.isArray(payload) ? payload : (Array.isArray(payload?.rows) ? payload.rows : []);
       const rows = rawRows.map(row => this.normalizeRow(row, addr!, { collateralPropertyId }));
 
       this.channelsCommits = rows.slice();

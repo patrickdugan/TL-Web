@@ -10,6 +10,7 @@ import { RpcService } from "../rpc.service";
 import { ApiService } from "../api.service";
 import { Subscription } from 'rxjs';
 import { RelayerWsService } from "../relayer-ws.service";
+import { environment } from "src/environments/environment";
 
 export interface IPosition {
     entry_price: string;
@@ -26,17 +27,14 @@ export class FuturesPositionsService {
     private _openedPosition: IPosition | null = null;
     private _selectedContractId: string | null = null;
     private subs$: Subscription | null = null;
-    private baseUrl = "https://ws.layerwallet.com/relayer";
-  	private testUrl = "https://ws.layerwallet.com/relayer"
   	private network = this.rpcService.NETWORK
   	private _pendingPositionDelta: number = 0;
 	private _pendingUpnlDelta: number = 0;
 
 	pendingPositionDeltaByContract: Record<number, number> = {};
 	private get relayerUrl(): string {
-	  return String(this.rpcService.NETWORK).includes("TEST")
-	    ? this.testUrl
-	    : this.baseUrl;
+	  const network = this.rpcService.NETWORK || 'LTC';
+	  return environment.ENDPOINTS[network]?.relayerUrl || environment.ENDPOINTS.LTC.relayerUrl;
 	}
 
     constructor(
@@ -233,12 +231,12 @@ export class FuturesPositionsService {
           this.relayerWsService.setBaseUrl(this.relayerUrl);
 	        const res = await this.relayerWsService.request<any>(`/rpc/tl_getChannel`, {
             method: "POST",
-            query: { address: channelAddress },
-            body: { params: [] },
+            body: { params: [channelAddress] },
           });
 
-	        const channel = res?.data ?? res;
-	        const participants = channel?.participants ?? channel?.data?.participants;
+	        const payload = res?.data?.result ?? res?.data ?? res?.result ?? res;
+	        const channel = payload?.channel ?? payload;
+	        const participants = channel?.participants;
 
 	        if (!participants) {
 	            return null;
