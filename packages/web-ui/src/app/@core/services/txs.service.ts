@@ -10,6 +10,7 @@ import { RelayerWsService } from "./relayer-ws.service";
 import { ENCODER } from "src/app/utils/payloads/encoder";
 import { ProceduralReceiptConfig } from "../constants/procedural.constants";
 import { MainApiService } from "../apis/main-api.service";
+import { environment } from "src/environments/environment";
 
 export interface IUTXO {
   amount: number;
@@ -93,8 +94,8 @@ function base64ToHex(b64: string): string {
   providedIn: "root",
 })
 export class TxsService {
-  private baseUrl = "https://ws.layerwallet.com/relayer";
-  private testUrl = "https://ws.layerwallet.com/relayer"
+  private baseUrl = environment.ENDPOINTS.LTC.relayerUrl;
+  private testUrl = environment.ENDPOINTS.LTCTEST.relayerUrl;
   private network = this.rpcService.NETWORK
 
   constructor(
@@ -110,9 +111,7 @@ export class TxsService {
   ) {}
 
   private get relayerUrl(): string {
-  return String(this.balanceService.NETWORK).includes("TEST")
-    ? this.testUrl
-    : this.baseUrl;
+    return environment.ENDPOINTS[this.balanceService.NETWORK]?.relayerUrl || environment.ENDPOINTS.LTC.relayerUrl;
   }
 
   private async requestTradeLayer(method: string, params?: any): Promise<any> {
@@ -236,7 +235,7 @@ export class TxsService {
      
 
       if(this.balanceService.NETWORK=="LTCTEST"){
-            this.baseUrl = 'https://ws.layerwallet.com/relayer'
+            this.baseUrl = this.relayerUrl
             console.log('network in txservice '+this.balanceService.NETWORK+' '+this.baseUrl)
       }
       const uri = this.baseUrl+'/tx/buildLTCTradeTx'
@@ -255,7 +254,7 @@ export class TxsService {
 
   async fetchUTXOs(address: string, pubkey:string): Promise<{ data?: string; error?: string }>{
       if(this.balanceService.NETWORK=="LTCTEST"){
-          this.baseUrl = 'https://ws.layerwallet.com/relayer'
+          this.baseUrl = this.relayerUrl
           console.log('network in txservice '+this.balanceService.NETWORK+' '+this.baseUrl)
       }
       const uri = this.baseUrl+'/address/utxo/'+address 
@@ -351,7 +350,7 @@ export class TxsService {
         console.log("[phantom] building unsigned PSBT");
         
         // 1) Get unsigned PSBT from relayer
-        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildUnsigned`, {
+        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildTx`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -401,7 +400,7 @@ export class TxsService {
         // ────────────────────────────────────────────
         //  CUSTOM EXTENSION? → existing direct-sign flow
         // ────────────────────────────────────────────
-        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildUnsigned`, {
+        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildTx`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -468,7 +467,7 @@ export class TxsService {
 
       if (isPhantom) {
         // 1) Build PSBT server-side
-        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildUnsigned`, {
+        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildTx`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -513,7 +512,7 @@ export class TxsService {
 
       } else {
         // EXTENSION legacy flow
-        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildUnsigned`, {
+        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildTx`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -896,7 +895,7 @@ export class TxsService {
 
     async decode(rawTx:string): Promise<{ data?: string; error?: string }>{
         if(this.balanceService.NETWORK=="LTCTEST"){
-              this.baseUrl = 'https://ws.layerwallet.com/relayer'
+              this.baseUrl = this.relayerUrl
               console.log('network in txservice '+this.balanceService.NETWORK+' '+this.baseUrl)
           }
 
@@ -915,7 +914,7 @@ export class TxsService {
 
     async getTx(txid: string): Promise<{ data?: any; error?: string }> {
       if (this.balanceService.NETWORK == "LTCTEST") {
-        this.baseUrl = "https://ws.layerwallet.com/relayer";
+        this.baseUrl = this.relayerUrl;
       }
       try {
         this.relayerWsService.setBaseUrl(this.baseUrl);
@@ -931,7 +930,7 @@ export class TxsService {
 
     async sendTx(rawTx: string): Promise<{ data?: string; error?: string }> {
         if(this.balanceService.NETWORK=="LTCTEST"){
-          this.baseUrl = 'https://ws.layerwallet.com/relayer'
+          this.baseUrl = this.relayerUrl
           console.log('network in txservice '+this.rpcService.NETWORK+' '+this.baseUrl)
         }
       try {
@@ -957,7 +956,7 @@ export class TxsService {
 
     async getChainInfo(): Promise<{ data?: string; error?: string }>{
           if(this.balanceService.NETWORK=="LTCTEST"){
-              this.baseUrl = 'https://ws.layerwallet.com/relayer'
+              this.baseUrl = this.relayerUrl
               console.log('network in txservice '+this.balanceService.NETWORK+' '+this.baseUrl)
           }
 
@@ -973,7 +972,7 @@ export class TxsService {
 
     async predictColumn(channelAddress: string, myAddress: string, cpAddress: string): Promise<{ data?: string; error?: string }>{
         if(this.balanceService.NETWORK=="LTCTEST"){
-          this.baseUrl = 'https://ws.layerwallet.com/relayer'
+          this.baseUrl = this.relayerUrl
           console.log('network in txservice '+this.balanceService.NETWORK+' '+this.baseUrl)
         }
         try {
@@ -1006,7 +1005,7 @@ export class TxsService {
         ms: number
       ): Promise<{ data?: string; error?: string }> => {
       if(this.balanceService.NETWORK=="LTCTEST"){
-        this.baseUrl = 'https://ws.layerwallet.com/relayer'
+        this.baseUrl = this.relayerUrl
         console.log('network in txservice '+this.rpcService.NETWORK+' '+this.baseUrl)
       }
         try {
