@@ -350,7 +350,7 @@ export class TxsService {
         console.log("[phantom] building unsigned PSBT");
         
         // 1) Get unsigned PSBT from relayer
-        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildTx`, {
+        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildUnsigned`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -400,7 +400,7 @@ export class TxsService {
         // ────────────────────────────────────────────
         //  CUSTOM EXTENSION? → existing direct-sign flow
         // ────────────────────────────────────────────
-        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildTx`, {
+        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildUnsigned`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -467,7 +467,7 @@ export class TxsService {
 
       if (isPhantom) {
         // 1) Build PSBT server-side
-        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildTx`, {
+        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildUnsigned`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -512,7 +512,7 @@ export class TxsService {
 
       } else {
         // EXTENSION legacy flow
-        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildTx`, {
+        const unsignedRes = await fetch(`${this.walletService.baseUrl}/tx/buildUnsigned`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
