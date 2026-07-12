@@ -979,7 +979,7 @@ export class TxsService {
           this.relayerWsService.setBaseUrl(this.baseUrl);
           const response = await this.relayerWsService.request(`/rpc/tl_getChannelColumn`, {
             method: "POST",
-            body: { channelAddress, myAddress, cpAddress },
+            body: { channelAddress, newCommitAddress: myAddress, cpAddress },
           });
           return response as any;
         } catch (error: any) {
