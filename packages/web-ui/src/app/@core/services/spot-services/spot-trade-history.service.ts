@@ -3,6 +3,8 @@ import { ApiService } from 'src/app/@core/services/api.service';
 import { AuthService } from 'src/app/@core/services/auth.service';
 import { SpotMarketsService } from 'src/app/@core/services/spot-services/spot-markets.service';
 import { RelayerWsService } from '../relayer-ws.service';
+import { RpcService } from '../rpc.service';
+import { environment } from 'src/environments/environment';
 
 export interface SpotTradeRecord {
   txid: string;
@@ -14,7 +16,6 @@ export interface SpotTradeRecord {
 export class SpotTradeHistoryService {
   /** Latest rows for UI binding (bind your table directly to this) */
   public rows: SpotTradeRecord[] = [];
-  public baseURL: string = 'https://ws.layerwallet.com/relayer/rpc/';
   /** poll cadence (ms) */
   private refreshMs = 20000;
 
@@ -25,8 +26,14 @@ export class SpotTradeHistoryService {
     private apiService: ApiService,
     private authService: AuthService,
     private spotMarkets: SpotMarketsService,
-    private relayerWsService: RelayerWsService
+    private relayerWsService: RelayerWsService,
+    private rpcService: RpcService
   ) {}
+
+  private get relayerUrl(): string {
+    const network = this.rpcService.NETWORK || 'LTC';
+    return environment.ENDPOINTS[network]?.relayerUrl || environment.ENDPOINTS.LTC.relayerUrl;
+  }
 
   /** Convenience accessor (matches your pattern) */
   get tlApi() {
@@ -85,9 +92,7 @@ export class SpotTradeHistoryService {
         return; // ok to return here since no lock held
       }
 
-      const uri = this.baseURL+'tl_tokenTradeHistoryForAddress'
-      const base = this.baseURL.replace(/\/rpc\/$/, '');
-      this.relayerWsService.setBaseUrl(base);
+      this.relayerWsService.setBaseUrl(this.relayerUrl);
       const res = await this.relayerWsService.request<any>(`/rpc/tl_tokenTradeHistoryForAddress`, {
         method: "POST",
         body: { params: [p1, p2, addr] },

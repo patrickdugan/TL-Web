@@ -11,6 +11,7 @@ import {
   ProceduralReceiptConfig,
 } from 'src/app/@core/constants/procedural.constants';
 import { ProceduralRuntimeService } from 'src/app/@core/services/procedural-runtime.service';
+import { environment } from 'src/environments/environment';
 
 export type SynthMode = 'mint' | 'redeem';
 export type SynthFlow = 'synthetic' | 'proceduralReceipt';
@@ -62,9 +63,9 @@ export class SynthMintRedeemDialogComponent {
   ) {}
 
   get relayerRpcBase() {
-    return this.balanceService.NETWORK === 'LTCTEST'
-      ? 'https://ws.layerwallet.com/relayer/rpc'
-      : 'https://ws.layerwallet.com/relayer/rpc';
+    const endpoint = environment.ENDPOINTS[this.balanceService.NETWORK]?.relayerUrl
+      || environment.ENDPOINTS.LTC.relayerUrl;
+    return `${endpoint.replace(/\/+$/, '')}/rpc`;
   }
 
   get isProceduralFlow() {

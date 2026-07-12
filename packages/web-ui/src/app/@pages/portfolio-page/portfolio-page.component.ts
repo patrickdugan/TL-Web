@@ -26,7 +26,7 @@ export class PortfolioPageComponent implements OnInit {
   tokensBalanceColums: string[] = ['propertyid', 'name', 'available', 'reserved', 'margin', 'channel', 'actions'];
   selectedAddress: string = '';
   hideZeroBalances = false;
-  private url = "https://ws.layerwallet.com/relayer";
+  private url = environment.ENDPOINTS.LTC.relayerUrl;
   receiptPropertyId: number | null = null;
   proceduralConfig: ProceduralRuntimeConfig | null = null;
   private destroy$ = new Subject<void>();

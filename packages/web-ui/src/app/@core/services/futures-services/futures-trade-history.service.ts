@@ -3,6 +3,8 @@ import { ApiService } from 'src/app/@core/services/api.service';
 import { AuthService } from 'src/app/@core/services/auth.service';
 import { FuturesMarketService } from 'src/app/@core/services/futures-services/futures-markets.service';
 import { RelayerWsService } from '../relayer-ws.service';
+import { RpcService } from '../rpc.service';
+import { environment } from 'src/environments/environment';
 
 export interface FuturesTradeRow {
   block: number;
@@ -36,12 +38,12 @@ export class FuturesTradeHistoryService {
   /** interval handle */
   private timerId?: any;
 
-  public baseURL: string = 'https://ws.layerwallet.com/relayer/rpc/tl_contractTradeHistoryForAddress';
   constructor(
     private api: ApiService,
     private auth: AuthService,
     private futMarkets: FuturesMarketService,
-    private relayerWsService: RelayerWsService
+    private relayerWsService: RelayerWsService,
+    private rpcService: RpcService
   ) {
     this.start();
 
@@ -49,6 +51,11 @@ export class FuturesTradeHistoryService {
     this.auth.updateAddressesSubs$?.subscribe(() => this.refreshNow());
     (this.futMarkets as any).selectedMarket$?.subscribe?.(() => this.refreshNow());
     (this.futMarkets as any).marketChange$?.subscribe?.(() => this.refreshNow());
+  }
+
+  private get relayerUrl(): string {
+    const network = this.rpcService.NETWORK || 'LTC';
+    return environment.ENDPOINTS[network]?.relayerUrl || environment.ENDPOINTS.LTC.relayerUrl;
   }
 
   /** Start (or restart) polling */
@@ -107,9 +114,7 @@ export class FuturesTradeHistoryService {
         return;
       }
 
-      const uri = this.baseURL;
-      const base = uri.replace(/\/rpc\/tl_contractTradeHistoryForAddress$/, '');
-      this.relayerWsService.setBaseUrl(base);
+      this.relayerWsService.setBaseUrl(this.relayerUrl);
       const res = await this.relayerWsService.request<any>(`/rpc/tl_contractTradeHistoryForAddress`, {
         method: "POST",
         body: { params: [contractId, collateralPropertyId, addr] },
