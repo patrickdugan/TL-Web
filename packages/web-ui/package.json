@@ -4,7 +4,8 @@
   "scripts": {
     "build": "ng build --configuration production --output-path=dist && node scripts/copy-vercel-config.cjs",
     "build:watch": "NODE_OPTIONS=--openssl-legacy-provider ng build --watch --configuration production",
-    "test:relayer-attestation": "node scripts/relayer-attestation-harness.cjs"
+    "test:relayer-attestation": "node scripts/relayer-attestation-harness.cjs",
+    "test:pqsb-auto-cycler": "node scripts/pqsb-auto-cycler-smoke.cjs"
   },
   "private": true,
   "dependencies": {

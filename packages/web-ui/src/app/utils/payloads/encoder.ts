@@ -92,14 +92,22 @@ return marker + typeChar + payload.join(',');
 type EncodeCommitParams = {
   propertyId: number;
   amount: number;
-  channelAddress: string;
+  channelAddress?: string;
   ref?: number;
+  payEnabled?: boolean;
+  /** When true, omits channel/vault addresses from OP_RETURN (positional vin[0]/vout[0]/vout[1]). */
+  implicitPositional?: boolean;
 };
 
 const encodeCommit = (params: EncodeCommitParams): string => {
+  const prop36 = params.propertyId.toString(36);
+  const amt36 = new BigNumber(params.amount).times(1e8).integerValue(BigNumber.ROUND_DOWN).toString(36);
+  if (params.implicitPositional || !params.channelAddress) {
+    return `${marker}4${prop36},${amt36},,${params.payEnabled ? '1' : '0'},,0`;
+  }
   const payload = [
-    params.propertyId.toString(36),
-    new BigNumber(params.amount).times(1e8).toString(36),
+    prop36,
+    amt36,
     params.channelAddress.length > 42 ? `ref:${params.ref || 0}` : params.channelAddress
   ];
   return marker + '4' + payload.join(',');
@@ -165,8 +173,10 @@ type EncodeWithdrawalParams = {
   propertyId: number;
   amountOffered: number;
   column: number; // 0 for A, 1 for B
-  channelAddress: string;
+  channelAddress?: string;
   ref?: number;
+  /** When true, omits channel/vault addresses from OP_RETURN (positional vin[0]=V_2, vout[0]=V_3). */
+  implicitPositional?: boolean;
 };
 
 const encodeWithdrawal = (p: EncodeWithdrawalParams): string => {
@@ -177,18 +187,72 @@ const encodeWithdrawal = (p: EncodeWithdrawalParams): string => {
     .integerValue(BigNumber.ROUND_DOWN)
     .toString(36);
   const column = (typeof p.column === 'boolean' ? (p.column ? 1 : 0) : p.column).toString();
-  const chanField = p.channelAddress.length > 42 ? `ref:${p.ref ?? 0}` : p.channelAddress;
 
   const type = 21;
   const typeStr = type.toString(36); // 'l'
 
+  if (p.implicitPositional || !p.channelAddress) {
+    return `${marker}${typeStr}${[withdrawAll, propertyIds, amounts, column].join(',')}`;
+  }
+  const chanField = p.channelAddress.length > 42 ? `ref:${p.ref ?? 0}` : p.channelAddress;
   const payload = [withdrawAll, propertyIds, amounts, column, chanField].join(',');
-  const out = marker + typeStr + payload;
+  return marker + typeStr + payload;
+};
 
-  // Optional: keep OP_RETURN under standard policy
-  // if (Buffer.byteLength(out, 'utf8') > 80) throw new Error('OP_RETURN too large');
+export type ChannelRolloverDelta = {
+  propertyId: number;
+  /** Netted integer-atom delta for column A (signed integer in 1e-8 units). */
+  deltaAAtoms: number | string;
+  /** Netted integer-atom delta for column B (defaults to -deltaAAtoms when feeSinkAtoms == 0). */
+  deltaBAtoms?: number | string;
+  /** Optional protocol fee/sink atoms (>= 0, conservation: deltaA + deltaB + feeSink == 0). */
+  feeSinkAtoms?: number | string;
+};
 
-  return out;
+export type EncodeChannelRolloverParams = {
+  rolloverSeq: number;
+  deltas: ChannelRolloverDelta[];
+  /** Optional reserved PQ balance-shift attestation hook (e.g. `mldsa44:<64 hex>`). */
+  pqAttestationHook?: string;
+};
+
+const encodeSignedBase36 = (val: number | string): string => {
+  const bn = new BigNumber(val).integerValue(BigNumber.ROUND_DOWN);
+  if (bn.isNegative()) {
+    return '-' + bn.abs().toString(36);
+  }
+  return bn.toString(36);
+};
+
+/**
+ * Minimal bilateral `Channel Rollover` (Type 37: `tl~11,<seq36>,<deltas>[,<pqHook>]`).
+ * Source C_i and destination C_{i+1} are derived purely from UTXO topology (`vin[0]`, `vout[0]`).
+ */
+export const encodeChannelRollover = (params: EncodeChannelRolloverParams): string => {
+  if (!Number.isInteger(params.rolloverSeq) || params.rolloverSeq <= 0) {
+    throw new Error('rolloverSeq must be a positive integer');
+  }
+  const encodedDeltas = params.deltas.map((d) => {
+    const p36 = Number(d.propertyId).toString(36);
+    const da = new BigNumber(d.deltaAAtoms).integerValue(BigNumber.ROUND_DOWN);
+    const fee = new BigNumber(d.feeSinkAtoms ?? 0).integerValue(BigNumber.ROUND_DOWN);
+    const db =
+      d.deltaBAtoms !== undefined
+        ? new BigNumber(d.deltaBAtoms).integerValue(BigNumber.ROUND_DOWN)
+        : da.negated().minus(fee);
+    if (!da.plus(db).plus(fee).isZero()) {
+      throw new Error(`Channel Rollover conservation violated for property ${d.propertyId}`);
+    }
+    if (fee.isZero() && db.isEqualTo(da.negated())) {
+      return `${p36}:${encodeSignedBase36(da.toFixed(0))}`;
+    }
+    if (fee.isZero()) {
+      return `${p36}:${encodeSignedBase36(da.toFixed(0))}:${encodeSignedBase36(db.toFixed(0))}`;
+    }
+    return `${p36}:${encodeSignedBase36(da.toFixed(0))}:${encodeSignedBase36(db.toFixed(0))}:${fee.toString(36)}`;
+  });
+  const base = `${marker}~11,${params.rolloverSeq.toString(36)},${encodedDeltas.join(';')}`;
+  return params.pqAttestationHook ? `${base},${params.pqAttestationHook}` : base;
 };
 
 const encodeTokenIssue = (params: EncodeTokenIssueParams): string => {
@@ -323,6 +387,7 @@ export const ENCODER = {
   encodeGrantManagedToken,
   encodeRedeemManagedToken,
   encodeWithdrawal,
+  encodeChannelRollover,
   encodeMintSynthetic,
   encodeRedeemSynthetic,
 };

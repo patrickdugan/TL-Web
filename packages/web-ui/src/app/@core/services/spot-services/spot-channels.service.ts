@@ -14,6 +14,11 @@ export interface ChannelBalanceRow {
   participants?: { A?: string; B?: string };
   counterparty?: string;
   lastCommitmentBlock?: number;
+  withdrawAuthority?: string;
+  withdrawAuthorities?: { A?: string; B?: string };
+  custodyMode?: 'ecdsa' | 'pqsb-legacy';
+  rolloverSeq?: number;
+  retired?: boolean;
 }
 
 export interface ChannelBalancesResponse {
@@ -127,6 +132,14 @@ export class SpotChannelsService {
         ? `${participants?.A ?? ''}:${participants?.B ?? ''}`
         : 'unknown');
 
+    const withdrawAuthorities: { A?: string; B?: string } | undefined =
+      r?.withdrawAuthorities ??
+      (r?.withdrawAuthorityA || r?.withdrawAuthorityB
+        ? { A: r?.withdrawAuthorityA, B: r?.withdrawAuthorityB }
+        : undefined);
+    const withdrawAuthority: string | undefined =
+      r?.withdrawAuthority ?? (column === 'A' ? withdrawAuthorities?.A : withdrawAuthorities?.B);
+
     return {
       channel: String(channelId),
       column,
@@ -137,6 +150,11 @@ export class SpotChannelsService {
       lastCommitmentBlock: Number.isFinite(lastCommitmentBlock)
         ? lastCommitmentBlock
         : undefined,
+      withdrawAuthority,
+      withdrawAuthorities,
+      custodyMode: r?.custodyMode,
+      rolloverSeq: Number.isFinite(Number(r?.rolloverSeq)) ? Number(r.rolloverSeq) : undefined,
+      retired: typeof r?.retired === 'boolean' ? r.retired : undefined,
     };
   }
 
