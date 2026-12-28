@@ -74,59 +74,65 @@ mat-toolbar {
     }
   }
 
+  #wallet-ui {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
   .connect-button {
     background: linear-gradient(90deg, #2364aa, #1d3557);
     color: white;
-    border: none;
+    border: 1px solid rgba(114, 178, 255, 0.35);
     border-radius: 25px;
-    padding: 10px 20px;
-    font-size: 16px;
-    font-weight: bold;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
     display: inline-flex;
     align-items: center;
-    gap: 8px;              /* space between text and coin */
-    padding-right: 12px; 
+    gap: 7px;
 
     &:hover {
-      background: linear-gradient(90deg, #00f2fe, #4facfe);
-      transform: scale(1.05);
-      box-shadow: 0 6px 8px rgba(0, 0, 0, 0.3);
+      background: linear-gradient(90deg, #00c6fb, #2364aa);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
     }
 
     &:active {
-      transform: scale(0.95);
+      transform: scale(0.97);
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
     }
   }
 
 .phantom-coin {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 18px;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
   display: inline-block;
   vertical-align: middle;
-  pointer-events: none;  /* clicking the coin still clicks the button */
+  pointer-events: none;
 }
 
   .wallet-address-display {
-    font-size: 0.9rem;
-    color: #ddd;
-    max-width: 200px;
+    font-size: 0.85rem;
+    color: #eef5ff;
+    max-width: 220px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    display: inline-block;
-    background: #2c2c2c;
-    padding: 4px 8px;
-    border-radius: 4px;
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(16, 35, 57, 0.9);
+    border: 1px solid rgba(68, 215, 168, 0.35);
+    padding: 6px 12px;
+    border-radius: 999px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
   }
 }
 
@@ -161,33 +167,32 @@ mat-toolbar {
 }
 
 #download-wallet-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  background: linear-gradient(90deg, #798b9a, #586e6f); /* Softer gradient */
-  color: white;
-  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #eef5ff;
+  border: 1px solid rgba(148, 196, 255, 0.28);
   border-radius: 25px;
-  padding: 10px 15px;
-  font-size: 16px;
-  font-weight: bold;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
 
   img {
-    height: 20px;
-    margin-right: 10px;
+    height: 18px;
+    margin-right: 8px;
   }
 
   &:hover {
-    background: linear-gradient(90deg, #2364aa, #1d3557); /* Darker gradient on hover */
-    transform: scale(1.05);
-    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.3);
+    background: rgba(68, 215, 168, 0.16);
+    border-color: rgba(68, 215, 168, 0.55);
+    transform: translateY(-1px);
   }
 
   &:active {
-    transform: scale(0.95);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    transform: scale(0.97);
   }
 }
 
@@ -218,4 +223,32 @@ mat-toolbar {
   width: 18px;
   height: 18px;
   display: block;
+}
+
+@media only screen and (max-width: 680px) {
+  mat-toolbar {
+    .left-side img {
+      margin-left: 0.25rem;
+    }
+
+    .brand .logo img {
+      height: 22px;
+    }
+
+    #download-wallet-btn {
+      display: none;
+    }
+
+    .connect-button {
+      padding: 6px 10px;
+      font-size: 11px;
+      gap: 5px;
+    }
+
+    .phantom-coin {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 18px;
+    }
+  }
 }

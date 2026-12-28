@@ -34,6 +34,12 @@ export class HeaderComponent implements OnInit, OnDestroy {
        needAuthToShow: false,
     },
     {
+       id: 7,
+       name: 'ZK BTC Clearing',
+       link: '/btc-clear',
+       needAuthToShow: false,
+    },
+    {
        id: 4,
        name: 'Futures Trading',
        link: '/futures',

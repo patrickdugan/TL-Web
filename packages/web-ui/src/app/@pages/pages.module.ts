@@ -20,7 +20,8 @@ import { LoginPageComponent } from './login-page/login-page.component';
 import { PortfolioPageComponent } from './portfolio-page/portfolio-page.component';
 import { SpotPageComponent } from './spot-page/spot-page.component';
 import { TxBuilderPageComponent } from './tx-builder-page/tx-builder-page.component';
-import {AlgoTradingPageComponent} from './algo-trading/algo-trading.component'
+import { AlgoTradingPageComponent } from './algo-trading/algo-trading.component';
+import { BtcClearPageComponent } from './btc-clear-page/btc-clear-page.component';
 
 import { SpotMarketsToolbarComponent } from './spot-page/spot-markets-toolbar/spot-markets-toolbar.component'; 
 import { SpotTradingGridComponent } from './spot-page/spot-trading-grid/spot-trading-grid.component';
@@ -92,7 +93,8 @@ const PAGE_COMPONENTS = [
     SignTxTabComponent,
     SendTxTabComponent,
     DecodeTxTabComponent,
-    AlgoTradingPageComponent
+    AlgoTradingPageComponent,
+    BtcClearPageComponent
 ];
 
 const SPOT_COMPONENTS = [

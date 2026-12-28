@@ -1,43 +1,264 @@
-<div class="home-page-container">
-    <section class="launch-hero">
-        <div class="logo">
-            <span class="big">TradeLayer Wallet Launch</span>
-            <span class="small">Your decentralized trading infrastructure with automation-first funding flows.</span>
+<div class="lw-shell home-shell">
+  <div class="lw-wrap">
+    <!-- SECTION 1: FLAGSHIP SLOT 0x04 HERO + VERIFIED TELEMETRY -->
+    <section class="lw-card hero-split">
+      <div class="hero-copy">
+        <div class="lw-eyebrow">
+          <span class="lw-eyebrow-dot"></span>
+          SLOT 0x04 · TL-BTC-PAY-V1 · REGTEST VERIFIED
         </div>
 
-        <div class="cta-grid">
-            <button class="cta-card" *ngFor="let button of launchButtons" (click)="launchAlgo(button)">
-                <div class="cta-icon">{{ button.icon }}</div>
-                <div class="cta-copy">
-                    <div class="cta-title">{{ button.title }}</div>
-                    <div class="cta-subtitle">{{ button.subtitle }}</div>
-                    <div class="cta-status">{{ button.strategyId ? 'Ready' : 'Loading' }}</div>
-                </div>
-            </button>
+        <h1 class="hero-title">
+          Clear Pure L1 Bitcoin with
+          <span class="hero-accent">ZK Proofs &amp; Seller Bonds.</span>
+        </h1>
+
+        <p class="hero-sub">
+          Buy TradeLayer assets by paying native Bitcoin from <strong>any wallet</strong> with
+          <strong>0 OP_RETURN</strong> outputs. Sellers escrow collateral plus a slashable bond:
+          cooperative releases clear at <strong>0 ms ZK cost</strong>, while stalled sellers are cleared
+          unilaterally by any relayer with a <strong>128-bit Keccak-WHIR</strong> proof.
+        </p>
+
+        <div class="hero-actions">
+          <button class="lw-btn lw-btn-primary" (click)="openClearingDesk()">
+            Open ZK BTC Clearing Desk
+          </button>
+          <button class="lw-btn lw-btn-btc" (click)="focusBondSlashDemo()">
+            Inspect Bond-Slash Flow
+          </button>
+          <a
+            class="lw-btn lw-btn-ghost"
+            [href]="slot04.pins.demoDocUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Verified Spec &amp; Proofs ↗
+          </a>
         </div>
 
-        <div class="ico-widget">
-            <div class="ico-header">
-                <div class="ico-title">ICO Tracker</div>
-                <div class="ico-kpi">${{ icoRaisedUsd | number:'1.0-0' }} / ${{ icoTargetUsd | number:'1.0-0' }}</div>
-            </div>
-            <div class="ico-progress-wrap">
-                <div class="ico-progress-fill" [style.width.%]="icoProgressPercent"></div>
-            </div>
-            <div class="ico-meta">
-                <span>Progress {{ icoProgressPercent | number:'1.0-1' }}%</span>
-                <span>Running algos: {{ runningAlgoCount }}</span>
-                <span>Profits: ${{ algoProfitUsd | number:'1.2-2' }}</span>
-                <span>Contribution: ${{ icoContributionUsd | number:'1.2-2' }}</span>
-            </div>
-            <label class="ico-toggle">
-                <input
-                    type="checkbox"
-                    [checked]="allocateProfitToIco"
-                    (change)="onToggleIcoAllocation($any($event.target).checked)"
-                />
-                Put 10% of profits into the ICO
-            </label>
+        <div class="hero-strip">
+          <div class="strip-cell">
+            <span class="strip-val lw-mono">0 OP_RETURN</span>
+            <span class="strip-lbl">Pure L1 BTC tx</span>
+          </div>
+          <div class="strip-cell">
+            <span class="strip-val lw-mono">71 B / 192 vB</span>
+            <span class="strip-lbl">Compact ZK Clear</span>
+          </div>
+          <div class="strip-cell">
+            <span class="strip-val lw-mono">128-bit</span>
+            <span class="strip-lbl">Keccak · Johnson</span>
+          </div>
+          <div class="strip-cell">
+            <span class="strip-val lw-mono">6 / 6 Pass</span>
+            <span class="strip-lbl">Adversarial · 0 Drift</span>
+          </div>
         </div>
+      </div>
+
+      <aside class="telemetry-panel">
+        <div class="telemetry-head">
+          <div>
+            <div class="telemetry-title">Live Regtest Proof Telemetry</div>
+            <div class="telemetry-sub lw-mono">Bitcoin Core {{ slot04.pins.bitcoinCoreRegtest }} · pow={{ slot04.pins.powBits }}</div>
+          </div>
+          <div class="lw-pill-tabs" role="tablist" aria-label="WHIR proof mode">
+            <button [class.active]="selectedMode === 'Standard'" (click)="selectMode('Standard')">Standard</button>
+            <button [class.active]="selectedMode === 'ZeroKnowledge'" (click)="selectMode('ZeroKnowledge')">--zk</button>
+          </div>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="metric-tile">
+            <span class="metric-k">R1CS Circuit</span>
+            <span class="metric-v lw-mono">{{ activeTelemetry.r1csConstraints | number }}</span>
+            <span class="metric-s lw-mono">262,144 padded · SegWit + SHA256d</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-k">Proof Size</span>
+            <span class="metric-v lw-mono accent-mint">{{ activeTelemetry.proofKiB }}</span>
+            <span class="metric-s lw-mono">{{ activeTelemetry.proofBytes | number }} bytes (TLBP)</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-k">CPU Prover</span>
+            <span class="metric-v lw-mono">{{ activeTelemetry.proverMs }} ms</span>
+            <span class="metric-s">Single-host CPU · zero GPU</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-k">CPU Verifier</span>
+            <span class="metric-v lw-mono accent-cyan">{{ activeTelemetry.verifierMs }} ms</span>
+            <span class="metric-s">Subprocess isolated · zero WASM</span>
+          </div>
+        </div>
+
+        <div class="telemetry-privacy">{{ activeTelemetry.privacyNote }}</div>
+
+        <div class="telemetry-pins lw-mono selectable">
+          <div><span>circuit_vk_hash:</span> {{ activeTelemetry.circuitVkHash | slice:0:22 }}…</div>
+          <div><span>r1cs_hash:</span> {{ activeTelemetry.r1csHash | slice:0:22 }}…</div>
+        </div>
+
+        <div class="telemetry-links">
+          <a [href]="slot04.pins.manifestUrl" target="_blank" rel="noopener noreferrer">Manifest JSON ↗</a>
+          <a [href]="selectedMode === 'Standard' ? slot04.pins.stdTelemetryUrl : slot04.pins.zkTelemetryUrl" target="_blank" rel="noopener noreferrer">
+            {{ selectedMode }} Telemetry ↗
+          </a>
+          <a [href]="slot04.pins.sourceModuleUrl" target="_blank" rel="noopener noreferrer">zk_slot04.rs ↗</a>
+        </div>
+      </aside>
     </section>
+
+    <!-- SECTION 2: INTERACTIVE TWO-TRACK SETTLEMENT WALKTHROUGH -->
+    <section id="slot04-flow-section" class="lw-card">
+      <div class="lw-section-head">
+        <div>
+          <h2>Dual-Path Bonded Settlement Architecture</h2>
+          <p>Optimistic zero-overhead settlement when Seller cooperates; cryptographic bond slashing if Seller stalls.</p>
+        </div>
+        <div class="lw-pill-tabs">
+          <button [class.active]="selectedFlow === 'coop'" (click)="selectFlow('coop')">
+            Flow A · Co-op (0 ms ZK)
+          </button>
+          <button [class.active]="selectedFlow === 'zk'" (click)="selectFlow('zk')">
+            Flow B · Unilateral ZK + Bond Slash
+          </button>
+        </div>
+      </div>
+
+      <div class="steps-grid">
+        <button
+          *ngFor="let item of currentSteps; let idx = index"
+          class="step-card"
+          [class.active]="activeStepIdx === idx"
+          (click)="selectStep(idx)"
+        >
+          <div class="step-top">
+            <span class="step-num lw-mono">{{ item.step }}</span>
+            <span class="lw-badge" [ngClass]="item.wireBadgeClass">{{ item.wireTag }}</span>
+          </div>
+          <div class="step-title">{{ item.title }}</div>
+          <div class="step-actor">{{ item.actor }}</div>
+        </button>
+      </div>
+
+      <div class="step-detail">
+        <div class="step-detail-copy">
+          <div class="step-detail-head">
+            <span class="lw-badge" [ngClass]="activeStep.wireBadgeClass">{{ activeStep.wireTag }}</span>
+            <strong>Step {{ activeStep.step }} — {{ activeStep.title }}</strong>
+            <span class="step-detail-actor">Actor: {{ activeStep.actor }}</span>
+          </div>
+          <p>{{ activeStep.summary }}</p>
+        </div>
+        <div class="step-ledger lw-mono">
+          <div><span>Seller</span><strong>{{ activeStep.sellerBal }}</strong></div>
+          <div><span>Buyer</span><strong class="accent-mint">{{ activeStep.buyerBal }}</strong></div>
+          <div><span>~zkb: Escrow</span><strong class="accent-btc">{{ activeStep.escrowBal }}</strong></div>
+          <div><span>Nullifiers</span><strong>{{ activeStep.nullifiers }}</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: THREE PILLARS + 6/6 ADVERSARIAL CONTROLS -->
+    <section class="pillars-grid">
+      <div class="lw-card pillar-card">
+        <span class="lw-badge lw-badge-btc">Pure L1 BTC</span>
+        <h3>Zero OP_RETURN on Payment</h3>
+        <p>
+          Buyers send ordinary P2WPKH/P2TR Bitcoin from cold storage, hardware wallets, or exchanges.
+          The 256k-constraint R1CS parser verifies header SHA-256d, Merkle path, SegWit output layout,
+          and exact 64-bit <code class="lw-mono">value_sats &gt;= required_sats</code>.
+        </p>
+      </div>
+      <div class="lw-card pillar-card">
+        <span class="lw-badge lw-badge-mint">Anti-Griefing Bond</span>
+        <h3>Locked Orders Cannot Cancel</h3>
+        <p>
+          Once Buyer calls <code class="lw-mono">0x2c</code> (7 B), Seller cannot cancel before
+          <code class="lw-mono">expiry_height</code>. Seller locks same or distinct
+          <code class="lw-mono">bond_property_id</code>; stalling past <code class="lw-mono">coop_grace_blocks</code>
+          slashes up to 100% directly to Buyer.
+        </p>
+      </div>
+      <div class="lw-card pillar-card">
+        <span class="lw-badge lw-badge-blue">Nullifiers &amp; Reorg Safety</span>
+        <h3>Zero btc_txid Leak · TLRG\x07</h3>
+        <p>
+          <code class="lw-mono">payment_nullifier = SHA256("TL_BTC_PAY_NULL_V1\0" || txid || vout)</code>
+          prevents cross-order double-claiming without exposing <code class="lw-mono">btc_txid</code>.
+          Independent multi-node replay &amp; rollback verified bit-for-bit.
+        </p>
+      </div>
+    </section>
+
+    <section class="lw-card">
+      <div class="lw-section-head">
+        <div>
+          <h2>Live Regtest Adversarial Controls (6 / 6 Rejected · 0 State Drift)</h2>
+          <p>Every attack below was broadcast and mined on Bitcoin Core regtest and verified to produce zero balance or <code class="lw-mono">main_hash</code> change.</p>
+        </div>
+        <button class="lw-btn lw-btn-ghost" (click)="openClearingDesk()">
+          Encode Live Wire Frames →
+        </button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-item" *ngFor="let ctrl of adversarialControls">
+          <div class="control-top">
+            <span class="control-name">{{ ctrl.id }}. {{ ctrl.name }}</span>
+            <span class="lw-badge lw-badge-mint">REJECTED</span>
+          </div>
+          <div class="control-vec">{{ ctrl.attackVector }}</div>
+          <div class="control-code lw-mono">zk:slot04:rejected:{{ ctrl.rejectReason }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: EXISTING AUTOMATION-FIRST ALGO LAUNCHERS & ICO TRACKER -->
+    <section class="lw-card launch-section">
+      <div class="lw-section-head">
+        <div>
+          <h2>TradeLayer Automation &amp; Wallet Launch</h2>
+          <p>Your decentralized trading infrastructure with automation-first funding flows.</p>
+        </div>
+        <span class="lw-badge lw-badge-blue" *ngIf="walletAddress">Connected · {{ abbreviatedAddress }}</span>
+      </div>
+
+      <div class="cta-grid">
+        <button class="cta-card" *ngFor="let button of launchButtons" (click)="launchAlgo(button)">
+          <div class="cta-icon">{{ button.icon }}</div>
+          <div class="cta-copy">
+            <div class="cta-title">{{ button.title }}</div>
+            <div class="cta-subtitle">{{ button.subtitle }}</div>
+            <div class="cta-status">{{ button.strategyId ? 'Ready' : 'Loading' }}</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="ico-widget">
+        <div class="ico-header">
+          <div class="ico-title">ICO Tracker</div>
+          <div class="ico-kpi lw-mono">${{ icoRaisedUsd | number:'1.0-0' }} / ${{ icoTargetUsd | number:'1.0-0' }}</div>
+        </div>
+        <div class="ico-progress-wrap">
+          <div class="ico-progress-fill" [style.width.%]="icoProgressPercent"></div>
+        </div>
+        <div class="ico-meta lw-mono">
+          <span>Progress {{ icoProgressPercent | number:'1.0-1' }}%</span>
+          <span>Running algos: {{ runningAlgoCount }}</span>
+          <span>Profits: ${{ algoProfitUsd | number:'1.2-2' }}</span>
+          <span>Contribution: ${{ icoContributionUsd | number:'1.2-2' }}</span>
+        </div>
+        <label class="ico-toggle">
+          <input
+            type="checkbox"
+            [checked]="allocateProfitToIco"
+            (change)="onToggleIcoAllocation($any($event.target).checked)"
+          />
+          Put 10% of profits into the ICO
+        </label>
+      </div>
+    </section>
+  </div>
 </div>
