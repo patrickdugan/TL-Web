@@ -10,7 +10,8 @@ import { LoginPageComponent } from './@pages/login-page/login-page.component';
 import { PortfolioPageComponent } from './@pages/portfolio-page/portfolio-page.component';
 import { SpotPageComponent } from './@pages/spot-page/spot-page.component';
 import { TxBuilderPageComponent } from './@pages/tx-builder-page/tx-builder-page.component';
-import {AlgoTradingPageComponent } from './@pages/algo-trading/algo-trading.component'
+import { AlgoTradingPageComponent } from './@pages/algo-trading/algo-trading.component';
+import { BtcClearPageComponent } from './@pages/btc-clear-page/btc-clear-page.component';
 
 
 declare const gtag: Function; // Declare gtag globally
@@ -20,6 +21,10 @@ export const routes: Routes = [
     path: '',
     component: HomePageComponent,
     /*canActivate: [RPCGuard]*/
+  },
+  {
+    path: 'btc-clear',
+    component: BtcClearPageComponent,
   },
   {
     path: 'futures',

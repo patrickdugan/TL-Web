@@ -1,0 +1,290 @@
+<div class="lw-shell">
+  <div class="lw-wrap">
+    <!-- HEADER BAR & LIVE CONSENSUS LEDGER RIBBON -->
+    <section class="lw-card desk-header">
+      <div class="desk-title-row">
+        <div>
+          <div class="lw-eyebrow">
+            <span class="lw-eyebrow-dot"></span>
+            INTERACTIVE SLOT 0x04 CLEARING DESK · TL-BTC-PAY-V1
+          </div>
+          <h1>Bonded Pure-BTC Clearing &amp; Wire Frame Studio</h1>
+          <p>
+            Test cooperative releases, illegal early-cancel blocking, seller bond slashing, nullifier
+            replay defense, and live binary OP_RETURN frame encoding (<code class="lw-mono">0x2b..=0x2f</code>).
+          </p>
+        </div>
+        <div class="desk-controls">
+          <button class="lw-btn lw-btn-ghost" (click)="mineBlock(1)">+1 Block</button>
+          <button class="lw-btn lw-btn-ghost" (click)="mineBlock(40)">+40 Blocks (Expire)</button>
+          <button class="lw-btn lw-btn-danger" (click)="resetSandbox()">Reset Sandbox</button>
+        </div>
+      </div>
+
+      <div class="ledger-ribbon lw-mono">
+        <div class="ribbon-cell">
+          <span>Chain Height</span>
+          <strong>#{{ currentHeight }}</strong>
+        </div>
+        <div class="ribbon-cell">
+          <span>Seller TLUSD</span>
+          <strong>{{ sellerBalance | number }}</strong>
+        </div>
+        <div class="ribbon-cell">
+          <span>Buyer TLUSD</span>
+          <strong class="mint">{{ buyerBalance | number }}</strong>
+        </div>
+        <div class="ribbon-cell">
+          <span>~zkb: Bonded Escrow</span>
+          <strong class="btc">{{ escrowBalance | number }}</strong>
+        </div>
+        <div class="ribbon-cell">
+          <span>Consumed Nullifiers</span>
+          <strong class="cyan">{{ consumedNullifiers.length }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN SPLIT: INTERACTIVE ORDERBOOK (LEFT) + WIRE FRAME ENCODER (RIGHT) -->
+    <div class="desk-grid">
+      <!-- LEFT: LIVE BONDED ORDER SANDBOX -->
+      <section class="lw-card">
+        <div class="lw-section-head">
+          <div>
+            <h2>Bonded Pure-BTC Order Sandbox</h2>
+            <p>Click transitions below to observe exact Seller Bond accounting and consensus receipts.</p>
+          </div>
+          <button class="lw-btn lw-btn-primary" (click)="createOrderFromBuilder()">
+            + Lock Builder Order (0x2b)
+          </button>
+        </div>
+
+        <div class="orders-list">
+          <div class="order-card" *ngFor="let o of orders">
+            <div class="order-top">
+              <div class="order-id lw-mono">
+                Order #{{ o.seqId }}
+                <span class="lw-badge" [ngClass]="statusClass(o.status)">{{ statusLabel(o.status) }}</span>
+                <span class="lw-badge lw-badge-blue">{{ o.whirMode }}</span>
+              </div>
+              <div class="order-meta lw-mono">
+                Expiry #{{ o.expiryHeight }} · Grace {{ o.coopGraceBlocks }} blk · Slash {{ o.bondSlashBps / 100 }}%
+              </div>
+            </div>
+
+            <div class="order-stats lw-mono">
+              <div><span>Sale Escrowed</span><strong>{{ o.saleAmount | number }} TLUSD</strong></div>
+              <div><span>Seller Bond</span><strong class="btc">{{ o.bondAmount | number }} TLUSD</strong></div>
+              <div><span>Pure L1 BTC Price</span><strong>{{ o.requiredSats | number }} sats</strong></div>
+              <div>
+                <span>Grace Status</span>
+                <strong [class.red]="o.status === 'locked' && isGraceElapsed(o)">
+                  {{
+                    o.status === 'locked'
+                      ? (isGraceElapsed(o) ? 'STALLED · SLASH ACTIVE' : 'WITHIN GRACE')
+                      : (o.bondSlashed > 0 ? ('SLASHED ' + (o.bondSlashed | number)) : (o.bondReturned > 0 ? ('RETURNED ' + (o.bondReturned | number)) : 'PENDING ACCEPT'))
+                  }}
+                </strong>
+              </div>
+            </div>
+
+            <div class="order-actions" *ngIf="o.status === 'open'">
+              <button class="lw-btn lw-btn-primary" (click)="acceptOrder(o)">
+                Accept Order (0x2c · 7 B)
+              </button>
+              <button class="lw-btn lw-btn-ghost" (click)="attemptEarlyCancel(o)">
+                Cancel Open Order (0x2f · 7 B)
+              </button>
+            </div>
+
+            <div class="order-actions" *ngIf="o.status === 'locked'">
+              <button class="lw-btn lw-btn-primary" (click)="coopRelease(o)">
+                Co-op Release (0x2d · 0 ms ZK)
+              </button>
+              <button class="lw-btn lw-btn-btc" (click)="zkClearOrder(o, false)">
+                Relayer ZK Clear (0x2e · 71 B)
+              </button>
+              <button class="lw-btn lw-btn-danger" (click)="attemptEarlyCancel(o)">
+                {{ currentHeight > o.expiryHeight ? 'Expire &amp; Refund (0x2f)' : 'Try Illegal Early Cancel' }}
+              </button>
+              <button
+                *ngIf="consumedNullifiers.length > 0"
+                class="lw-btn lw-btn-danger"
+                (click)="zkClearOrder(o, true)"
+              >
+                Test Nullifier Replay
+              </button>
+            </div>
+
+            <div class="order-null lw-mono selectable" *ngIf="o.paymentNullifier">
+              Consumed Nullifier: {{ o.paymentNullifier }}
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE CONSENSUS RECEIPT FEED -->
+        <div class="receipt-feed">
+          <div class="receipt-title">Consensus Receipt Log</div>
+          <div class="receipt-row" *ngFor="let r of receipts" [class.rejected]="r.disposition === 'rejected'">
+            <div class="receipt-head lw-mono">
+              <span>#{{ r.height }} · {{ r.frame }}</span>
+              <span class="lw-badge" [ngClass]="r.disposition === 'applied' ? 'lw-badge-mint' : 'lw-badge-red'">
+                {{ r.disposition }}
+              </span>
+            </div>
+            <div class="receipt-reason lw-mono">{{ r.reason }}</div>
+            <div class="receipt-detail">{{ r.detail }}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: LIVE BINARY WIRE FRAME & POLICY ENCODER -->
+      <section class="lw-card">
+        <div class="lw-section-head">
+          <div>
+            <h2>Binary Wire Frame &amp; Policy Encoder</h2>
+            <p>Deterministic client-side encoding matching <code class="lw-mono">src/zk_slot04.rs</code> byte-for-byte.</p>
+          </div>
+          <div class="lw-pill-tabs">
+            <button [class.active]="form.whirMode === 'Standard'" (click)="setWhirMode('Standard')">Standard</button>
+            <button [class.active]="form.whirMode === 'ZeroKnowledge'" (click)="setWhirMode('ZeroKnowledge')">--zk</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            <span>Sale Amount (TLUSD)</span>
+            <input type="number" [(ngModel)]="form.saleAmount" (ngModelChange)="recomputeFrames()" />
+          </label>
+          <label>
+            <span>Seller Bond (TLUSD)</span>
+            <input type="number" [(ngModel)]="form.bondAmount" (ngModelChange)="recomputeFrames()" />
+          </label>
+          <label>
+            <span>Required L1 BTC (sats)</span>
+            <input type="number" [(ngModel)]="form.requiredSats" (ngModelChange)="recomputeFrames()" />
+          </label>
+          <label>
+            <span>Bond Slash (bps · 10000=100%)</span>
+            <input type="number" min="0" max="10000" [(ngModel)]="form.bondSlashBps" (ngModelChange)="recomputeFrames()" />
+          </label>
+          <label>
+            <span>Co-op Grace (blocks)</span>
+            <input type="number" min="0" [(ngModel)]="form.coopGraceBlocks" (ngModelChange)="recomputeFrames()" />
+          </label>
+          <label>
+            <span>Expiry Height</span>
+            <input type="number" [(ngModel)]="form.expiryHeight" (ngModelChange)="recomputeFrames()" />
+          </label>
+        </div>
+
+        <div class="preset-row">
+          <span class="preset-label">Seller BTC scriptPubKey:</span>
+          <button
+            *ngFor="let p of scriptPresets"
+            class="preset-chip lw-mono"
+            [class.active]="form.sellerScriptPubKey === p.hex"
+            (click)="applyScriptPreset(p.hex)"
+          >
+            {{ p.label }}
+          </button>
+        </div>
+
+        <label class="full-field">
+          <span>Seller scriptPubKey (hex, &lt;= 35 B)</span>
+          <input class="lw-mono" type="text" [(ngModel)]="form.sellerScriptPubKey" (ngModelChange)="recomputeFrames()" />
+        </label>
+
+        <div class="frame-outputs">
+          <div class="frame-out">
+            <div class="frame-out-head">
+              <strong>BTC_PAY_CREATE (0x2b · {{ encoded.createBytes }} B &lt;= 80 B)</strong>
+              <button class="copy-link" (click)="copyText('BTC_PAY_CREATE hex', encoded.createHex)">Copy hex</button>
+            </div>
+            <div class="lw-code-box">{{ encoded.createHex }}</div>
+          </div>
+
+          <div class="frame-out">
+            <div class="frame-out-head">
+              <strong>BTC_PAY_ZK_CLEAR (0x2e · {{ encoded.zkClearBytes }} B &lt;= 80 B)</strong>
+              <button class="copy-link" (click)="copyText('BTC_PAY_ZK_CLEAR hex', encoded.zkClearHex)">Copy hex</button>
+            </div>
+            <div class="lw-code-box">{{ encoded.zkClearHex }}</div>
+          </div>
+
+          <div class="compact-triad">
+            <div class="frame-out">
+              <div class="frame-out-head">
+                <strong>ACCEPT (0x2c · {{ encoded.acceptBytes }} B)</strong>
+                <button class="copy-link" (click)="copyText('ACCEPT hex', encoded.acceptHex)">Copy</button>
+              </div>
+              <div class="lw-code-box">{{ encoded.acceptHex }}</div>
+            </div>
+            <div class="frame-out">
+              <div class="frame-out-head">
+                <strong>COOP_RELEASE (0x2d · {{ encoded.coopReleaseBytes }} B)</strong>
+                <button class="copy-link" (click)="copyText('COOP_RELEASE hex', encoded.coopReleaseHex)">Copy</button>
+              </div>
+              <div class="lw-code-box">{{ encoded.coopReleaseHex }}</div>
+            </div>
+            <div class="frame-out">
+              <div class="frame-out-head">
+                <strong>CANCEL/EXPIRE (0x2f · {{ encoded.cancelOrExpireBytes }} B)</strong>
+                <button class="copy-link" (click)="copyText('CANCEL hex', encoded.cancelOrExpireHex)">Copy</button>
+              </div>
+              <div class="lw-code-box">{{ encoded.cancelOrExpireHex }}</div>
+            </div>
+          </div>
+
+          <div class="frame-out">
+            <div class="frame-out-head">
+              <strong>Derived SHA-256 Commitments (policy_hash &amp; payment_nullifier)</strong>
+              <button class="copy-link" (click)="copyText('policy.json', encoded.policyJson)">Copy policy.json</button>
+            </div>
+            <div class="lw-code-box">
+              policy_hash:       {{ encoded.policyHashHex }}<br />
+              payment_nullifier: {{ encoded.paymentNullifierHex }}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BOTTOM: PROTOCOL WIRE FRAME SPEC + CRYPTOGRAPHIC PINS -->
+    <section class="lw-card">
+      <div class="lw-section-head">
+        <div>
+          <h2>Slot 0x04 Protocol Wire Table &amp; Cryptographic Pins</h2>
+          <p>Pinned <code class="lw-mono">worldfnd/whir</code> @ <code class="lw-mono">{{ slot04.pins.whirCommit | slice:0:12 }}</code> · Release ELF SHA-256 <code class="lw-mono">{{ slot04.pins.verifierElfSha256 | slice:0:16 }}…</code></p>
+        </div>
+        <div class="pin-links">
+          <a class="lw-btn lw-btn-ghost" [href]="slot04.pins.demoDocUrl" target="_blank" rel="noopener noreferrer">Spec &amp; Demo ↗</a>
+          <a class="lw-btn lw-btn-ghost" [href]="slot04.pins.manifestUrl" target="_blank" rel="noopener noreferrer">Manifest JSON ↗</a>
+        </div>
+      </div>
+
+      <div class="spec-table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Frame</th>
+              <th>Type / Byte</th>
+              <th>Compact / Full</th>
+              <th>Actor</th>
+              <th>Consensus Effect</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of slot04.wireFrames">
+              <td class="lw-mono"><strong>{{ f.name }}</strong></td>
+              <td class="lw-mono">{{ f.txType }} / {{ f.frameByteHex }}</td>
+              <td class="lw-mono">{{ f.compactBytes }} B / {{ f.fullBytes }} B</td>
+              <td>{{ f.role }}</td>
+              <td>{{ f.summary }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>

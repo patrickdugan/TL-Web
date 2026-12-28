@@ -1,5 +1,6 @@
 @use '~@angular/material' as mat;
 @use './app/@theme/style.scss';
+@use './app/@theme/slot04.scss';
 @include mat.core();
 
 $tradelayer-wallet-primary: mat.define-palette(mat.$indigo-palette);
@@ -22,7 +23,8 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 
 body {
   background-color: var(--background);
-  min-width: 45rem;
+  min-width: 0;
+  overflow-x: hidden;
 }
 
 * {
@@ -30,6 +32,10 @@ body {
     margin: 0;
     padding: 0;
     user-select: none;
+}
+
+code, pre, input, textarea, .selectable {
+    user-select: text;
 }
 
 /* Force Angular CDK overlays above dialog/backdrop (Firefox overlay stacking issues) */
