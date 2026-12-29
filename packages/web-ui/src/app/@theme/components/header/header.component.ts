@@ -298,7 +298,8 @@ async connectWallet() {
 openWalletDownload() {
   window.open(
     "https://chromewebstore.google.com/detail/tradelayer-wallet-extensi/ilfdpenpmlmjljckbjcafgmbemogdkfn",
-    "_blank"
+    "_blank",
+    "noopener,noreferrer"
   );
 }
 

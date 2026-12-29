@@ -72,9 +72,18 @@ export class RelayerWsService {
   >();
 
   private sanitizePath(path: string) {
-    if (!path) return null;
-    if (!path.startsWith("/")) return null;
-    if (path.includes("..")) return null;
+    if (typeof path !== "string" || !path) return null;
+    if (!path.startsWith("/") || path.startsWith("//")) return null;
+    if (/[\u0000-\u001F\u007F\\]/.test(path)) return null;
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(path);
+    } catch {
+      return null;
+    }
+    if (decoded.includes("\\") || decoded.startsWith("//")) return null;
+    const segments = decoded.split("/").filter(Boolean);
+    if (segments.some((seg) => seg === "." || seg === "..")) return null;
     return path;
   }
 
@@ -149,7 +158,11 @@ export class RelayerWsService {
     if (!this.httpUrl) throw new Error("Relayer base URL is not configured");
 
     const baseUrl = this.httpBaseForPath(payload.path || "/");
+    const parsedBase = new URL(baseUrl);
     const url = new URL(`${baseUrl}${payload.path}`);
+    if (url.origin !== parsedBase.origin) {
+      throw new Error("Relayer request path attempted cross-origin navigation");
+    }
     for (const [key, value] of Object.entries(payload.query || {})) {
       if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
     }

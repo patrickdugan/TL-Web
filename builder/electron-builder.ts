@@ -15,7 +15,6 @@ export class ElectronApp {
         this.app = app;
         this.handleOnEvents();
         this.handleAngularSignals()
-        this.disableSecurityWarnings();
         this.startChildProcess();
     }
 
@@ -114,14 +113,26 @@ export class ElectronApp {
             width: 1280,
             height: 800,
             webPreferences: {
-              nodeIntegration: true,
-              contextIsolation: false,
+              nodeIntegration: false,
+              contextIsolation: true,
+              sandbox: true,
+              webSecurity: true,
             }
         };
         this.mainWindow = new BrowserWindow(windowOptions);
+        this.mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
+            if (!targetUrl.startsWith('file://')) {
+                event.preventDefault();
+            }
+        });
+        this.mainWindow.webContents.on('new-window', (event) => {
+            event.preventDefault();
+        });
         this.handleMainWindowEvents();
         this.loadUrl(this.mainWindow);
-        this.mainWindow.webContents.openDevTools();
+        if (process.env.NODE_ENV === 'development') {
+            this.mainWindow.webContents.openDevTools();
+        }
     }
 
     private loadUrl(window: BrowserWindow) {
@@ -132,10 +143,6 @@ export class ElectronApp {
               slashes: true
             }),
         );
-    }
-
-    private disableSecurityWarnings() {
-        process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = 'true';
     }
 }
 

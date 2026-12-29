@@ -42,22 +42,36 @@ function startRunner(message) {
   var meta = message.meta || {};
 
   try {
-    var api = {
+    var api = Object.freeze({
       log: function () {
         post({ type: 'log', systemId: systemId, args: Array.prototype.slice.call(arguments) });
       },
       metric: function (pnl) {
-        post({ type: 'metric', systemId: systemId, pnl: pnl });
+        var n = Number(pnl);
+        if (!Number.isFinite(n)) {
+          return;
+        }
+        post({ type: 'metric', systemId: systemId, pnl: n });
       },
       placeOrder: function (order) {
         post({ type: 'order', systemId: systemId, order: order });
       },
-    };
+    });
 
+    // Shadow sensitive worker globals inside strategy scope as defense-in-depth
     var fn = new Function(
       'api',
       'config',
       'meta',
+      'self',
+      'globalThis',
+      'postMessage',
+      'importScripts',
+      'Worker',
+      'fetch',
+      'XMLHttpRequest',
+      'WebSocket',
+      'indexedDB',
       '"use strict";\n' +
         source +
         '\nreturn {' +

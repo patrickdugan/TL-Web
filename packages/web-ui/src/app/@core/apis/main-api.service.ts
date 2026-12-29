@@ -130,8 +130,11 @@ export class MainApiService {
   }
 
   async rpcCall(method: string, params?: any[]): Promise<any> {
+    if (typeof method !== "string" || !/^[a-zA-Z0-9_-]+$/.test(method)) {
+      throw new Error("Invalid RPC method name");
+    }
     return this.http
-      .post<any>(`${this.apiUrl}${method}`, { params })
+      .post<any>(`${this.apiUrl}${encodeURIComponent(method)}`, { params })
       .toPromise()
       .catch((error) => {
         throw new Error(`RPC call failed: ${error.message}`);

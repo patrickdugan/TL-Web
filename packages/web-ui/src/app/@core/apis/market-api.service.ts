@@ -40,19 +40,14 @@ export class MarketApiService {
     // }
 
     getSpotMarkets(network: string) {
-        console.log('spot markets '+this.apiUrl + 'spot')
-        const spotURL = `${this.endpointBase}/markets/spot/${network}`;
+        const spotURL = `${this.endpointBase}/markets/spot/${encodeURIComponent(String(network || '').trim())}`;
         const markets =  this.http.get(spotURL)
-        console.log('returning spot markets '+JSON.stringify(markets))
         const mapped = markets.pipe(map((res: any) => res.data));
-        console.log('mapped markets '+JSON.stringify(mapped))
         return mapped
     }
 
     getFuturesMarkets(network: string) {    
-        console.log('futures markets '+this.apiUrl + 'futures')
-       
-        const futuresURL = `${this.endpointBase}/markets/futures/${network}`;            
+        const futuresURL = `${this.endpointBase}/markets/futures/${encodeURIComponent(String(network || '').trim())}`;            
         return this.http.get(futuresURL)
             .pipe(map((res: any) => res.data));
     }

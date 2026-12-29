@@ -260,14 +260,20 @@ export class WalletService {
     if (!addr) throw new Error('No active address');
 
     // 1. Get challenge
-    const challenge = await fetch(`${this.baseUrl}/auth/challenge`)
-      .then(r => r.json());
+    const challengeResp = await fetch(`${this.baseUrl}/auth/challenge`);
+    if (!challengeResp.ok) {
+      throw new Error(`Failed to fetch auth challenge (${challengeResp.status})`);
+    }
+    const challenge = await challengeResp.json();
+    if (!challenge || typeof challenge.message !== 'string' || !challenge.message.trim()) {
+      throw new Error('Invalid auth challenge payload');
+    }
 
     // 2. Sign with wallet
     const signature = await this.signMessage(challenge.message, 'bip322');
 
     // 3. Verify and get token
-    const res = await fetch(`${this.baseUrl}/auth/verify`, {
+    const verifyResp = await fetch(`${this.baseUrl}/auth/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -276,9 +282,10 @@ export class WalletService {
         signature
       }),
       credentials: 'include'
-    }).then(r => r.json());
+    });
+    const res = await verifyResp.json();
 
-    if (!res.sessionToken) {
+    if (!verifyResp.ok || !res.sessionToken) {
       throw new Error(res.error || 'Session auth failed');
     }
 
@@ -383,9 +390,16 @@ export class WalletService {
     // 2. Establish REST session
     await this.establishSession();
 
-    // 3. Connect WebSocket
+    // 3. Connect WebSocket (require wss:, or ws: strictly for loopback dev)
     const url = wsUrl || this.wsUrl;
-    const ws = new WebSocket(url);
+    const parsedWsUrl = new URL(url);
+    const isLocalWs =
+      parsedWsUrl.protocol === 'ws:' &&
+      (parsedWsUrl.hostname === 'localhost' || parsedWsUrl.hostname === '127.0.0.1');
+    if (parsedWsUrl.protocol !== 'wss:' && !isLocalWs) {
+      throw new Error(`Refusing insecure WebSocket URL for authenticated session: ${url}`);
+    }
+    const ws = new WebSocket(parsedWsUrl.toString());
 
     await new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error('WS connect timeout')), 10000);
@@ -394,10 +408,20 @@ export class WalletService {
     });
 
     // 4. Wait for 'connected' event and check if auth is required
-    const connectInfo = await new Promise<{ id: string; authRequired: boolean }>((resolve) => {
+    const connectInfo = await new Promise<{ id: string; authRequired: boolean }>((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        ws.removeEventListener('message', handler);
+        reject(new Error('WS connected handshake timeout'));
+      }, 10000);
       const handler = (event: MessageEvent) => {
-        const data = JSON.parse(event.data);
-        if (data.event === 'connected') {
+        let data: any;
+        try {
+          data = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+        if (data && data.event === 'connected') {
+          clearTimeout(timeout);
           ws.removeEventListener('message', handler);
           resolve({ 
             id: data.id, 
@@ -536,7 +560,12 @@ export class WalletService {
 
   private loadLocalMsig(key: string): MultisigRecord | null {
     const raw = localStorage.getItem('msig:' + key);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
   }
 
   private saveLocalMsig(key: string, rec: MultisigRecord): void {
