@@ -91,23 +91,18 @@ export class AlgoRunnerBridgeService {
   }
 
   private async bootstrap(): Promise<boolean> {
+    const runnerOrigin = this.getRunnerOrigin();
     const iframe = this.ensureIframe();
     const targetWindow = await this.waitForIframe(iframe);
     const channel = new MessageChannel();
-
-    channel.port1.onmessage = (event: MessageEvent<RunnerResponseMessage | RunnerEventMessage | { type?: string }>) => {
-      const data = event.data;
-      if (data?.type === 'runner.ready') {
-        this.port = channel.port1;
-        this.port.onmessage = (portEvent: MessageEvent<RunnerResponseMessage | RunnerEventMessage>) =>
-          this.handlePortMessage(portEvent);
-      }
-    };
 
     const handshakeTimeoutMs = environment.algoRunner?.handshakeTimeoutMs ?? 4000;
 
     await new Promise<void>((resolve, reject) => {
       const timeoutId = setTimeout(() => {
+        try {
+          channel.port1.close();
+        } catch {}
         reject(new Error('Algo runner handshake timed out'));
       }, handshakeTimeoutMs);
 
@@ -129,7 +124,7 @@ export class AlgoRunnerBridgeService {
           type: 'runner.handshake',
           parentOrigin: window.location.origin,
         },
-        this.getRunnerOrigin(),
+        runnerOrigin,
         [channel.port2]
       );
     });
@@ -235,6 +230,14 @@ export class AlgoRunnerBridgeService {
   }
 
   private getRunnerOrigin(): string {
-    return environment.algoRunner?.origin || window.location.origin;
+    const rawOrigin = environment.algoRunner?.origin || window.location.origin;
+    const parsed = new URL(rawOrigin);
+    const isLocalHttp =
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    if (parsed.protocol !== 'https:' && !isLocalHttp) {
+      throw new Error(`Unsafe algo runner origin: ${rawOrigin}`);
+    }
+    return parsed.origin;
   }
 }

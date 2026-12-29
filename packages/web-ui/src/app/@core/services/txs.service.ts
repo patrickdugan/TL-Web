@@ -169,19 +169,22 @@ export class TxsService {
     amount: number,
     price: number
   ) {
+    if (!Number.isFinite(amount) || amount <= 0 || !Number.isFinite(price) || price <= 0) {
+      throw new Error('Invalid futures margin inputs');
+    }
     const [contractInfo, perContractMargin] = await Promise.all([
       this.getContractInfo(contractId),
       this.getInitMarginPerContract(contractId, price),
     ]);
 
-    if (!contractInfo || !perContractMargin) {
+    if (!contractInfo || !Number.isFinite(perContractMargin) || perContractMargin <= 0) {
       throw new Error('Failed to compute futures margin');
     }
 
     const initMargin = perContractMargin * amount;
     const collateral = contractInfo.collateralPropertyId;
 
-    if (!collateral || initMargin <= 0) {
+    if (!collateral || !Number.isFinite(initMargin) || initMargin <= 0) {
       throw new Error('Invalid futures margin parameters');
     }
 

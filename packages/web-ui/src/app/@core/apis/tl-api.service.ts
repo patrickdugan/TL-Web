@@ -22,7 +22,10 @@ export class NewTradeLayerApiService {
 
     // Generalized RPC call
     rpc(method: string, params: any[] = []): Observable<{ data?: any; error?: any }> {
-        const endpoint = `${this.apiUrl}rpc/tl_${method}`; // Prefix with "tl_"
+        if (typeof method !== "string" || !/^[a-zA-Z0-9_-]+$/.test(method)) {
+            throw new Error("Invalid RPC method name");
+        }
+        const endpoint = `${this.apiUrl}rpc/tl_${encodeURIComponent(method)}`; // Prefix with "tl_"
         const body = { params }; // Wrap params in the expected format
 
         return this.http.post<any>(endpoint, body).pipe(

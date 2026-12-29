@@ -66,11 +66,18 @@ export const signPsbtRawtTx = (signOptions: {
 }) => {
     try {
         const { wif, network, psbtHex } = signOptions;
-        console.log('checking network in sign psbt '+networks[network])
-        const _network = networks[network.toLowerCase()] || networks.LTCTEST; // Ensure the correct network is chosen
+        const normalizedNet = String(network || '').toUpperCase();
+        const _network = networks[normalizedNet];
+        if (!_network) {
+            return { error: `Unsupported network: ${network}` };
+        }
         const keyPair = ECPair.fromWIF(wif, _network);  // Create keypair from WIF
-        const psbt = Psbt.fromHex(psbtHex);
+        const psbt = Psbt.fromHex(psbtHex, { network: _network });
         psbt.signAllInputs(keyPair);
+        const isValid = psbt.validateSignaturesOfAllInputs(validator);
+        if (!isValid) {
+            return { error: 'PSBT signature validation failed' };
+        }
         const newPsbtHex = psbt.toHex();
 
         try {
@@ -93,7 +100,10 @@ export const signRawTransction = (signOptions: {
 }) => {
     try {
         const { rawtx, wif, inputs, network } = signOptions;
-        const _network = networks[network];
+        const _network = networks[String(network || '').toUpperCase()];
+        if (!_network) {
+            return { error: `Unsupported network: ${network}` };
+        }
         const keyPair = ECPair.fromWIF(wif, _network);
         const redeemObj = p2wpkh({ pubkey: keyPair.publicKey, network: _network });
         const redeemScript = redeemObj.output;
@@ -108,7 +118,14 @@ export const signRawTransction = (signOptions: {
         inputs.forEach((e) => {
             const hash = e.txid;
             const index = e.vout;
-            const value = safeNumber(e.amount * (10**8), 0);
+            const amt = Number(e.amount);
+            if (!Number.isFinite(amt) || amt <= 0) {
+                throw new Error('Invalid input UTXO amount');
+            }
+            const value = Math.round(amt * 1e8);
+            if (!Number.isSafeInteger(value) || value <= 0) {
+                throw new Error('UTXO satoshi value out of safe integer bounds');
+            }
             const script = e.redeemScript ? exatractScript(e.redeemScript) : redeemScript;
             const witnessUtxo = { script, value };
             const inputObj: any = { hash, index, witnessUtxo };
@@ -138,29 +155,28 @@ export const signRawTransction = (signOptions: {
 export const buildPsbt = (buildPsbtOptions: { rawtx: string, inputs: IInput[], network: string }) => {
     try {
         const { rawtx, inputs, network } = buildPsbtOptions;
-        const _network = networks[network];
+        const _network = networks[String(network || '').toUpperCase()];
+        if (!_network) {
+            return { error: `Unsupported network: ${network}` };
+        }
 
         const tx = Transaction.fromHex(rawtx);
         const psbt: Psbt = new Psbt({ network: _network });
 
-        // const getScript = (input: any) => {
-        //     const payment = input.redeemScript
-        //         ? p2wsh({ redeem: p2ms({ output: Buffer.from(input.redeemScript, 'hex'), network: _network}) })
-        //         : input.pubkey
-        //             ? p2wpkh({ pubkey: Buffer.from(input.pubkey, 'hex'), network: _network })
-        //             : null;
-        //     return payment ? payment.output : null;
-        // };
-
         inputs.forEach((input: any) => {
             const hash = input.txid;
             const index = input.vout;
-            const value = safeNumber(input.amount * (10**8), 0);
-            // const script = getScript(input);
+            const amt = Number(input.amount);
+            if (!Number.isFinite(amt) || amt <= 0) {
+                throw new Error('Invalid input UTXO amount');
+            }
+            const value = Math.round(amt * 1e8);
+            if (!Number.isSafeInteger(value) || value <= 0) {
+                throw new Error('UTXO satoshi value out of safe integer bounds');
+            }
             const script = Buffer.from(input.scriptPubKey, 'hex')
             const witnessUtxo = { script, value };
             const inputObj: any = { hash, index, witnessUtxo };
-            // if (script) inputObj.redeemScript = script
             if (input.redeemScript) inputObj.witnessScript = Buffer.from(input.redeemScript, 'hex');
             psbt.addInput(inputObj);
         });

@@ -38,8 +38,10 @@ function stableStringify(v: any): string {
   return JSON.stringify(canon(v));
 }
 
-function hexToBytes(hex: string): Uint8Array {
-  const s = (hex || '').toLowerCase();
+function hexToBytes(hex: string): Uint8Array | null {
+  if (typeof hex !== 'string') return null;
+  const s = hex.trim().toLowerCase();
+  if (!s || s.length % 2 !== 0 || !/^[0-9a-f]+$/.test(s)) return null;
   const out = new Uint8Array(s.length / 2);
   for (let i = 0; i < out.length; i++) out[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16);
   return out;
@@ -55,6 +57,9 @@ async function sha256HexUtf8(s: string): Promise<string> {
 
 function manifestUrlFromWs(wsUrl: string): string {
   const u = new URL(wsUrl);
+  if (u.protocol !== 'wss:' && u.protocol !== 'ws:') {
+    throw new Error(`Unsupported WebSocket protocol: ${u.protocol}`);
+  }
   u.protocol = u.protocol === 'wss:' ? 'https:' : 'http:';
   u.pathname = '/manifest';
   u.search = '';
@@ -66,12 +71,30 @@ async function verifyManifest(m: CollatorManifestV1): Promise<{ ok: boolean; rea
   if (!m || m.v !== 1) return { ok: false, reason: 'bad version' };
   if (!m.collatorPubKey || !m.sigCollator) return { ok: false, reason: 'missing key/sig' };
 
+  const pubKeyBytes = hexToBytes(String(m.collatorPubKey));
+  const sigBytes = hexToBytes(String(m.sigCollator));
+  if (!pubKeyBytes || ![33, 65].includes(pubKeyBytes.length)) {
+    return { ok: false, reason: 'invalid collatorPubKey encoding' };
+  }
+  if (!sigBytes || sigBytes.length !== 64) {
+    return { ok: false, reason: 'invalid sigCollator encoding' };
+  }
+
   const expectedId = await sha256HexUtf8(String(m.collatorPubKey));
   if (String(m.collatorId) !== expectedId) return { ok: false, reason: 'collatorId mismatch' };
 
   const { sigCollator, ...body } = m as any;
   const msg32Hex = await sha256HexUtf8(stableStringify(body));
-  const ok = ecc.verify(hexToBytes(msg32Hex), hexToBytes(String(m.collatorPubKey)), hexToBytes(String(sigCollator)));
+  const msgBytes = hexToBytes(msg32Hex);
+  if (!msgBytes || msgBytes.length !== 32) {
+    return { ok: false, reason: 'invalid digest' };
+  }
+  let ok = false;
+  try {
+    ok = ecc.verify(msgBytes, pubKeyBytes, sigBytes);
+  } catch {
+    ok = false;
+  }
   return ok ? { ok: true } : { ok: false, reason: 'sig verify failed' };
 }
 

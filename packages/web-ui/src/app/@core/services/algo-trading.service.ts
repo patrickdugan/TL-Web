@@ -333,30 +333,33 @@ export class AlgoTradingService {
     };
     this.workers.set(systemId, handle);
 
+    const boundSystemId = systemId;
     worker.onmessage = (ev: MessageEvent) => {
       const msg = ev.data;
       if (!msg || typeof msg !== 'object') return;
 
       switch (msg.type) {
-        case 'log':
+        case 'log': {
           const text = msg.msg || (Array.isArray(msg.args) ? msg.args.join(' ') : String(msg));
-          this.logs$.next({ systemId: msg.systemId || 'worker', args: [text] });break;
+          this.logs$.next({ systemId: boundSystemId, args: [text] });
+          break;
+        }
         case 'metric': {
-          const h = this.workers.get(msg.systemId);
-          if (h && typeof msg.pnl === 'number') {
+          const h = this.workers.get(boundSystemId);
+          if (h && typeof msg.pnl === 'number' && Number.isFinite(msg.pnl)) {
             h.pnlUsd = msg.pnl;
-            this.workers.set(msg.systemId, h);
+            this.workers.set(boundSystemId, h);
             this.refreshRunning();
           }
           break;
         }
         case 'order':
-          console.warn(`[ALGO ${msg.systemId} ORDER REQUEST]`, msg.order);
+          console.warn(`[ALGO ${boundSystemId} ORDER REQUEST]`, msg.order);
           break;
         case 'stopped':
         case 'error':
-          if (msg.type === 'error') console.error(`[ALGO ${msg.systemId} ERROR]`, msg.error);
-          this.internalStop(msg.systemId);
+          if (msg.type === 'error') console.error(`[ALGO ${boundSystemId} ERROR]`, msg.error);
+          this.internalStop(boundSystemId);
           break;
       }
     };
@@ -603,7 +606,13 @@ function stop() {
 
 
   private genId(): string {
-    return 'sys-' + Math.random().toString(36).slice(2, 9);
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(6);
+      crypto.getRandomValues(bytes);
+      const hex = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+      return 'sys-' + hex;
+    }
+    return 'sys-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   }
 
   private getCurrentPnl(systemId: string): number {

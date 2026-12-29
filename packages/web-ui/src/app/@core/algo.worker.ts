@@ -38,21 +38,33 @@ ctx.onmessage = (ev: MessageEvent) => {
     running = true;
     const { systemId, source, config, meta } = msg as RunMsg;
     try {
-      const api = {
+      const api = Object.freeze({
         log: (...args: any[]) =>
           post({ type: 'log', systemId, args } as LogEvent),
-        metric: (pnl: number) =>
-          post({ type: 'metric', systemId, pnl }),
+        metric: (pnl: number) => {
+          const n = Number(pnl);
+          if (!Number.isFinite(n)) return;
+          post({ type: 'metric', systemId, pnl: n });
+        },
         placeOrder: (order: AnyObj) =>
           post({ type: 'order', systemId, order }),
-      };
+      });
 
-      // Evaluate user strategy in a local scope; capture exports from globals.
+      // Evaluate user strategy in a restricted local scope; shadow sensitive worker globals.
       // eslint-disable-next-line no-new-func
       const fn = new Function(
         'api',
         'config',
         'meta',
+        'self',
+        'globalThis',
+        'postMessage',
+        'importScripts',
+        'Worker',
+        'fetch',
+        'XMLHttpRequest',
+        'WebSocket',
+        'indexedDB',
         `
           "use strict";
           // User code can define: start(api, config, meta), onTick(ctx), stop()

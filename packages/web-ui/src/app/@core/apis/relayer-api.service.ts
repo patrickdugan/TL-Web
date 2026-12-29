@@ -37,12 +37,15 @@ export class TradeLayerApiService {
         data?: any;
         error?: any;
     }> {
+        if (typeof method !== "string" || !/^[a-zA-Z0-9_-]+$/.test(method)) {
+            throw new Error("Invalid RPC method name");
+        }
         this.bindRelayerBaseUrl();
         return from(
             this.relayerWsService.request<{
                 data?: any;
                 error?: any;
-            }>(`/rpc/${method}`, {
+            }>(`/rpc/${encodeURIComponent(method)}`, {
                 method: "POST",
                 body: { params },
             })
@@ -58,7 +61,7 @@ export class TradeLayerApiService {
             this.relayerWsService.request<{
                 data?: any;
                 error?: any;
-            }>(`/address/validate/${address}`, { method: "GET" })
+            }>(`/address/validate/${encodeURIComponent(String(address || "").trim())}`, { method: "GET" })
         );
     }
 
@@ -71,7 +74,7 @@ export class TradeLayerApiService {
             this.relayerWsService.request<{
                 data?: any;
                 error?: any;
-            }>(`/address/faucet/${address}`, { method: "GET" })
+            }>(`/address/faucet/${encodeURIComponent(String(address || "").trim())}`, { method: "GET" })
         );
     }
 }

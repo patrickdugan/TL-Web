@@ -11,21 +11,24 @@
     running: new Map(),
   };
 
+  const ALLOWED_WORKER_EVENTS = new Set(['log', 'metric', 'order', 'stopped', 'error']);
+
   window.addEventListener('message', function (event) {
     if (!event.data || event.data.type !== 'runner.handshake') {
       return;
     }
 
-    if (
-      allowedParentOrigins.length > 0 &&
-      !allowedParentOrigins.includes(event.origin)
-    ) {
+    // Fail closed: require non-empty parent origin allowlist and strict parent window source
+    if (allowedParentOrigins.length === 0 || !allowedParentOrigins.includes(event.origin)) {
+      return;
+    }
+
+    if (window.parent === window || event.source !== window.parent) {
       return;
     }
 
     if (
-      event.data.parentOrigin &&
-      typeof event.data.parentOrigin === 'string' &&
+      typeof event.data.parentOrigin !== 'string' ||
       event.data.parentOrigin !== event.origin
     ) {
       return;
@@ -34,6 +37,12 @@
     const port = event.ports && event.ports[0];
     if (!port) {
       return;
+    }
+
+    if (state.port && state.port !== port) {
+      try {
+        state.port.close();
+      } catch (_error) {}
     }
 
     state.port = port;
@@ -123,27 +132,39 @@
       status: 'running',
     };
 
-    state.running.set(payload.systemId, runningRow);
-    state.workers.set(payload.systemId, worker);
+    const boundSystemId = String(payload.systemId);
+    state.running.set(boundSystemId, runningRow);
+    state.workers.set(boundSystemId, worker);
 
     worker.onmessage = function (workerEvent) {
-      const data = workerEvent.data || {};
+      const raw = workerEvent.data;
+      if (!raw || typeof raw !== 'object' || !ALLOWED_WORKER_EVENTS.has(raw.type)) {
+        return;
+      }
+
+      // Enforce systemId binding so a worker cannot spoof events or stop other strategies
+      const data = Object.assign({}, raw, { systemId: boundSystemId });
 
       if (data.type === 'metric') {
-        const live = state.running.get(data.systemId);
+        const pnlNum = Number(data.pnl);
+        if (!Number.isFinite(pnlNum)) {
+          return;
+        }
+        data.pnl = pnlNum;
+        const live = state.running.get(boundSystemId);
         if (live) {
-          live.pnlUsd = Number(data.pnl || 0);
-          state.running.set(data.systemId, live);
+          live.pnlUsd = pnlNum;
+          state.running.set(boundSystemId, live);
         }
       }
 
       if (data.type === 'stopped' || data.type === 'error') {
-        const live = state.running.get(data.systemId);
+        const live = state.running.get(boundSystemId);
         if (live) {
           live.status = 'stopped';
-          state.running.set(data.systemId, live);
+          state.running.set(boundSystemId, live);
         }
-        stopExisting(data.systemId);
+        stopExisting(boundSystemId);
       }
 
       emitEvent(data);

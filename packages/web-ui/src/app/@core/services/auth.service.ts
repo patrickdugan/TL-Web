@@ -222,6 +222,15 @@ export class AuthService {
 
 
     logout() {
-
+        this.mnemonic = '';
+        this.encKey = '';
+        this.savedFromUrl = '';
+        this.walletObjRaw = JSON.parse(JSON.stringify(this.defaultWalletObjRaw));
+        this._walletKeys = JSON.parse(JSON.stringify(defaultWalletObj));
+        this._activeMainKey = null;
+        this._activeSpotKey = null;
+        this._activeFuturesKey = null;
+        this.walletLoaded = false;
+        this.walletAddresses = [];
     }
 }
