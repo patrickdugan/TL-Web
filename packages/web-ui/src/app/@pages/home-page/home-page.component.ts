@@ -246,6 +246,10 @@ export class HomePageComponent implements OnInit, OnDestroy {
     this.router.navigateByUrl('/btc-clear');
   }
 
+  openRsiChallenges(): void {
+    this.router.navigateByUrl('/rsi-challenges');
+  }
+
   focusBondSlashDemo(): void {
     this.selectedFlow = 'zk';
     this.activeStepIdx = 3;

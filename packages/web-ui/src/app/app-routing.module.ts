@@ -12,6 +12,7 @@ import { SpotPageComponent } from './@pages/spot-page/spot-page.component';
 import { TxBuilderPageComponent } from './@pages/tx-builder-page/tx-builder-page.component';
 import { AlgoTradingPageComponent } from './@pages/algo-trading/algo-trading.component';
 import { BtcClearPageComponent } from './@pages/btc-clear-page/btc-clear-page.component';
+import { RsiChallengesPageComponent } from './@pages/rsi-challenges-page/rsi-challenges-page.component';
 
 
 declare const gtag: Function; // Declare gtag globally
@@ -25,6 +26,10 @@ export const routes: Routes = [
   {
     path: 'btc-clear',
     component: BtcClearPageComponent,
+  },
+  {
+    path: 'rsi-challenges',
+    component: RsiChallengesPageComponent,
   },
   {
     path: 'futures',
