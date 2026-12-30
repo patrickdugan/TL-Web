@@ -22,6 +22,7 @@ import { SpotPageComponent } from './spot-page/spot-page.component';
 import { TxBuilderPageComponent } from './tx-builder-page/tx-builder-page.component';
 import { AlgoTradingPageComponent } from './algo-trading/algo-trading.component';
 import { BtcClearPageComponent } from './btc-clear-page/btc-clear-page.component';
+import { RsiChallengesPageComponent } from './rsi-challenges-page/rsi-challenges-page.component';
 
 import { SpotMarketsToolbarComponent } from './spot-page/spot-markets-toolbar/spot-markets-toolbar.component'; 
 import { SpotTradingGridComponent } from './spot-page/spot-trading-grid/spot-trading-grid.component';
@@ -94,7 +95,8 @@ const PAGE_COMPONENTS = [
     SendTxTabComponent,
     DecodeTxTabComponent,
     AlgoTradingPageComponent,
-    BtcClearPageComponent
+    BtcClearPageComponent,
+    RsiChallengesPageComponent
 ];
 
 const SPOT_COMPONENTS = [

@@ -1,0 +1,361 @@
+<div class="lw-shell">
+  <div class="lw-wrap">
+    <!-- HEADER + LIVE CONSENSUS LEDGER RIBBON -->
+    <section class="lw-card">
+      <div class="desk-title-row">
+        <div>
+          <div class="lw-eyebrow">
+            <span class="lw-eyebrow-dot"></span>
+            SLOT 0x05 · TL-RSI-CHALLENGE-V1 · 128-BIT KECCAK-WHIR
+          </div>
+          <h1>CompactRSI ZK Research Challenges &amp; Token Payouts</h1>
+          <p>
+            Verifiable DAG task graphs + D&ge;3-dimensional local maxima &amp; Pareto skyline proofs settling deterministic <code class="lw-mono">RSITOK</code> bounties on Bitcoin (<code class="lw-mono">0x30..=0x33</code> &le; 71 B).
+          </p>
+        </div>
+        <div class="desk-controls">
+          <button class="lw-btn lw-btn-ghost" (click)="advanceBlocks(1)">+1 Block</button>
+          <button class="lw-btn lw-btn-ghost" (click)="advanceBlocks(31)">+31 Blocks (Expire)</button>
+          <button class="lw-btn lw-btn-danger" (click)="resetSandbox()">Reset Sandbox</button>
+        </div>
+      </div>
+
+      <div class="ledger-ribbon lw-mono">
+        <div class="ribbon-cell">
+          <span>Chain Height</span>
+          <strong>#{{ chainHeight }}</strong>
+        </div>
+        <div class="ribbon-cell">
+          <span>Sponsor RSITOK</span>
+          <strong>{{ sponsorBal | number }}</strong>
+        </div>
+        <div class="ribbon-cell">
+          <span>Worker A RSITOK</span>
+          <strong class="mint">{{ workerABal | number }}</strong>
+        </div>
+        <div class="ribbon-cell">
+          <span>Worker B RSITOK</span>
+          <strong class="cyan">{{ workerBBal | number }}</strong>
+        </div>
+        <div class="ribbon-cell">
+          <span>~zkr: Pool + Bonds</span>
+          <strong class="btc">{{ escrowLocked | number }}</strong>
+        </div>
+        <div class="ribbon-cell">
+          <span>Peak Nullifiers</span>
+          <strong>{{ consumedNullifiers.size }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION A: INTERACTIVE D>=3 LOCAL MAXIMA + 4-NODE DAG WORKBENCH -->
+    <section class="lw-card">
+      <div class="lw-section-head">
+        <div>
+          <h2>Verifiable Task Graph &amp; D&ge;3 Local Maxima Workbench</h2>
+          <p>{{ activeSurface.title }} · Exact integer parity with <code class="lw-mono">tl-rsi-challenge</code> Goldilocks R1CS.</p>
+        </div>
+        <div class="toolbar-pills">
+          <div class="lw-pill-tabs" role="tablist" aria-label="Benchmark dimension">
+            <button [class.active]="selectedDim === 3" (click)="selectDim(3)">3D · 26 nb</button>
+            <button [class.active]="selectedDim === 4" (click)="selectDim(4)">4D · 80 nb</button>
+            <button [class.active]="selectedDim === 5" (click)="selectDim(5)">5D · 242 nb</button>
+            <button [class.active]="selectedDim === 6" (click)="selectDim(6)">6D · 72 nb</button>
+          </div>
+          <div class="lw-pill-tabs" role="tablist" aria-label="WHIR mode">
+            <button [class.active]="selectedMode === 'Standard'" (click)="selectMode('Standard')">Standard</button>
+            <button [class.active]="selectedMode === 'ZeroKnowledge'" (click)="selectMode('ZeroKnowledge')">--zk</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="workbench-grid">
+        <!-- LEFT: 4-NODE TOPOLOGICAL RESEARCH TASK GRAPH -->
+        <div class="subpanel">
+          <div class="subpanel-head">
+            <h3>4-Gate CompactRSI Task Graph (SHA-256 DAG)</h3>
+            <span class="lw-badge" [ngClass]="evalResult.validDag ? 'lw-badge-mint' : 'lw-badge-red'">
+              {{ evalResult.validDag ? 'DAG GATES PASS' : 'DAG GATE FAIL' }}
+            </span>
+          </div>
+
+          <div class="dag-list">
+            <div *ngFor="let n of slot05.dagNodes; let i = index" class="dag-node" [class.dag-fail]="taskScoresQ[i] < n.minScoreQ">
+              <div class="dag-node-top">
+                <div class="dag-node-title">
+                  <span class="lw-badge lw-badge-blue lw-mono">N{{ n.id }}</span>
+                  <strong class="lw-mono">{{ n.name }}</strong>
+                </div>
+                <span class="dag-deps lw-mono">
+                  {{ n.parent0 === 255 ? 'ROOT' : (n.parent1 === 255 ? 'deps: N' + n.parent0 : 'merge: N' + n.parent0 + '+N' + n.parent1) }}
+                </span>
+              </div>
+              <div class="dag-role">{{ n.role }}</div>
+              <div class="dag-controls">
+                <label class="dag-score-lbl">
+                  <span class="lw-mono">score_q (&ge; {{ n.minScoreQ }})</span>
+                  <input type="number" [ngModel]="taskScoresQ[i]" (ngModelChange)="setTaskScore(i, $event)" />
+                </label>
+                <div class="dag-hash lw-mono">H{{ n.id }}: {{ evalResult.nodeHashesHex[i] | slice:0:18 }}…</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lw-code-box dag-root-box">
+            dag_spec_hash:   {{ evalResult.dagSpecHashHex }}<br />
+            task_graph_root: {{ evalResult.taskGraphRootHex }}
+          </div>
+
+          <!-- PARETO SKYLINE TABLE -->
+          <div class="subpanel-head pareto-head">
+            <h3>{{ selectedDim }}D Pareto Skyline (4 Baselines + Hull Lift)</h3>
+            <span class="lw-badge" [ngClass]="evalResult.validPareto ? 'lw-badge-mint' : 'lw-badge-red'">
+              {{ evalResult.validPareto ? 'NON-DOMINATED' : 'DOMINATED' }}
+            </span>
+          </div>
+          <div class="pareto-grid lw-mono">
+            <div *ngFor="let b of evalResult.baselineBeats" class="pareto-chip" [class.fail]="!b.beats">
+              <span>vs {{ b.label }}</span>
+              <strong>{{ b.beats ? '+' + b.margin : b.margin }} ({{ b.winAxis }})</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: D>=3 LOCAL MAXIMA COORDINATE EXPLORER + 2D HEATMAP SLICE -->
+        <div class="subpanel">
+          <div class="subpanel-head">
+            <h3>{{ selectedDim }}D Local Maximum &amp; Neighborhood Verifier</h3>
+            <span class="lw-badge" [ngClass]="evalResult.allValid ? 'lw-badge-mint' : 'lw-badge-red'">
+              {{ evalResult.allValid ? 'PROOF ELIGIBLE · ' + evalResult.payoutAtoms + ' RSITOK' : 'CIRCUIT REJECTS' }}
+            </span>
+          </div>
+
+          <div class="preset-row">
+            <button class="lw-btn lw-btn-primary btn-xs" (click)="loadPeak(0)">Load Peak #0</button>
+            <button class="lw-btn lw-btn-ghost btn-xs" (click)="loadPeak(1)" [disabled]="discoveredPeaks.length < 2">Load Peak #1</button>
+            <button class="lw-btn lw-btn-danger btn-xs" (click)="perturbOffPeak()">Step +1 Off-Peak (Reject)</button>
+          </div>
+
+          <div class="coords-grid">
+            <label *ngFor="let ax of activeSurface.axes; let d = index" class="coord-cell">
+              <span>x{{ d }} · {{ ax.label }}</span>
+              <div class="coord-row">
+                <input type="range" min="1" [max]="activeSurface.gridSize - 2" [ngModel]="coords[d]" (ngModelChange)="setCoord(d, $event)" />
+                <strong class="lw-mono">{{ coords[d] }}</strong>
+              </div>
+            </label>
+          </div>
+
+          <div class="slice-row">
+            <div class="heatmap-wrap">
+              <div class="slice-caption lw-mono">2D Slice (x0 vs x1) · {{ evalResult.neighborsChecked }} neighbors checked in {{ selectedDim }}D</div>
+              <div class="heatmap-grid lw-mono">
+                <ng-container *ngFor="let row of heatmapRows">
+                  <div
+                    *ngFor="let cell of row"
+                    class="hm-cell"
+                    [class.hm-center]="cell.isCenter"
+                    [class.hm-higher]="cell.isHigher"
+                    [style.background]="'rgba(68, 215, 168, ' + (0.08 + cell.intensity * 0.0038) + ')'"
+                    (click)="setCoord(0, cell.x0); setCoord(1, cell.x1)"
+                  >
+                    <span class="hm-xy">{{ cell.x0 }},{{ cell.x1 }}</span>
+                    <strong>{{ (cell.score / 1000000) | number:'1.3-3' }}M</strong>
+                  </div>
+                </ng-container>
+              </div>
+            </div>
+
+            <div class="verdict-stats lw-mono">
+              <div class="stat-box">
+                <span>F(x*) Peak Score</span>
+                <strong class="mint">{{ evalResult.peakScore | number }}</strong>
+              </div>
+              <div class="stat-box">
+                <span>Min Neighbor Gap</span>
+                <strong [class.mint]="evalResult.minNeighborGap >= 1" [class.red]="evalResult.minNeighborGap < 1">
+                  {{ evalResult.minNeighborGap >= 0 ? '+' : '' }}{{ evalResult.minNeighborGap | number }}
+                </strong>
+              </div>
+              <div class="stat-box">
+                <span>Convex-Hull Lift</span>
+                <strong [class.cyan]="evalResult.hullPass" [class.red]="!evalResult.hullPass">{{ evalResult.hullScore | number }}</strong>
+              </div>
+              <div class="stat-box">
+                <span>Proof Size ({{ selectedMode }})</span>
+                <strong>{{ activeBenchmark.proofKiB }}</strong>
+              </div>
+              <div class="stat-box">
+                <span>CPU Verifier</span>
+                <strong class="cyan">{{ activeBenchmark.verifierMs }} ms</strong>
+              </div>
+            </div>
+          </div>
+
+          <div *ngIf="evalResult.failureReason" class="reject-banner lw-mono">
+            R1CS CONSTRAINT REJECTION: {{ evalResult.failureReason }}
+          </div>
+          <div class="lw-code-box">
+            job_nullifier: {{ evalResult.jobNullifierHex }}<br />
+            circuit_vk:    {{ activeBenchmark.circuitVkHash }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION B: BONDED RESEARCH CHALLENGE SANDBOX + WIRE ENCODER -->
+    <div class="desk-grid">
+      <section class="lw-card">
+        <div class="lw-section-head">
+          <div>
+            <h2>Bonded Research Challenge Sandbox</h2>
+            <p>Test staked claims, rug-pull blocking, multi-peak ZK token payouts, nullifier replay, and bond slashing.</p>
+          </div>
+        </div>
+
+        <div class="orders-list">
+          <div *ngFor="let ch of challenges" class="order-card">
+            <div class="order-top">
+              <div class="order-id lw-mono">
+                <span>Challenge #{{ ch.seqId }} · {{ ch.slug }}</span>
+                <span class="lw-badge" [ngClass]="ch.status === 'open' ? 'lw-badge-mint' : (ch.status === 'completed' ? 'lw-badge-blue' : 'lw-badge-red')">
+                  {{ ch.status }}
+                </span>
+              </div>
+              <span class="order-meta lw-mono">{{ ch.dim }}D ({{ ch.neighbors }} nb) · Expiry #{{ ch.expiryHeight }}</span>
+            </div>
+
+            <div class="order-stats lw-mono">
+              <div><span>Bounty Left</span><strong class="mint">{{ ch.bountyRemaining | number }} / {{ ch.bountyTotal | number }}</strong></div>
+              <div><span>Worker Bond</span><strong class="btc">{{ ch.workerBond }} RSITOK</strong></div>
+              <div><span>Claims Done</span><strong>{{ ch.completedJobs }} / {{ ch.maxClaims }}</strong></div>
+              <div><span>Active Claim</span><strong>{{ ch.activeClaimWorker ? 'Worker ' + ch.activeClaimWorker + ' (#' + ch.claimExpiryHeight + ')' : 'None' }}</strong></div>
+            </div>
+
+            <div class="order-actions">
+              <button class="lw-btn lw-btn-ghost" [disabled]="ch.status !== 'open'" (click)="stakeClaim(ch, 'A')">Stake Claim A (0x31)</button>
+              <button class="lw-btn lw-btn-danger" [disabled]="ch.status === 'closed'" (click)="tryPrematureClose(ch)">Try Sponsor Close (0x33)</button>
+              <button class="lw-btn lw-btn-primary" [disabled]="ch.status !== 'open'" (click)="settleChallengeJob(ch, 'A', 0)">ZK Settle Peak #0 → A (0x32)</button>
+              <button class="lw-btn lw-btn-btc" [disabled]="ch.status !== 'open'" (click)="settleChallengeJob(ch, 'B', 1)">ZK Settle Peak #1 → B (0x32)</button>
+              <button class="lw-btn lw-btn-danger" (click)="testHijackAttack(ch)">Test Payout Hijack</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="receipt-feed">
+          <div class="receipt-title">Consensus Receipt Log (Slot 0x05 · TLRG\x08)</div>
+          <div *ngFor="let r of receipts" class="receipt-row" [class.rejected]="!r.ok">
+            <div class="receipt-head lw-mono">
+              <span>#{{ r.height }} · {{ r.frame }}</span>
+              <span class="lw-badge" [ngClass]="r.ok ? 'lw-badge-mint' : 'lw-badge-red'">{{ r.ok ? 'APPLIED' : 'REJECTED' }}</span>
+            </div>
+            <div class="receipt-reason lw-mono">{{ r.reason }}</div>
+            <div class="receipt-detail">{{ r.detail }}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lw-card">
+        <div class="lw-section-head">
+          <div>
+            <h2>Slot 0x05 Binary OP_RETURN Wire Studio</h2>
+            <p>Deterministic frames matching <code class="lw-mono">src/zk_slot05.rs</code> byte-for-byte (&le; 71 B compact).</p>
+          </div>
+        </div>
+
+        <div class="frame-outputs">
+          <div class="frame-out">
+            <div class="frame-out-head">
+              <strong>RSI_CHALLENGE_CREATE (0x30 · {{ encoded.createBytes }} B &le; 80 B)</strong>
+              <button class="copy-link" (click)="copyText('0x30 hex', encoded.createHex)">Copy hex</button>
+            </div>
+            <div class="lw-code-box">{{ encoded.createHex }}</div>
+          </div>
+
+          <div class="frame-out">
+            <div class="frame-out-head">
+              <strong>RSI_JOB_CLAIM (0x31 · {{ encoded.claimBytes }} B &le; 80 B)</strong>
+              <button class="copy-link" (click)="copyText('0x31 hex', encoded.claimHex)">Copy hex</button>
+            </div>
+            <div class="lw-code-box">{{ encoded.claimHex }}</div>
+          </div>
+
+          <div class="frame-out">
+            <div class="frame-out-head">
+              <strong>RSI_JOB_SETTLE (0x32 · {{ encoded.settleBytes }} B &le; 80 B)</strong>
+              <button class="copy-link" (click)="copyText('0x32 hex', encoded.settleHex)">Copy hex</button>
+            </div>
+            <div class="lw-code-box">{{ encoded.settleHex }}</div>
+          </div>
+
+          <div class="frame-out">
+            <div class="frame-out-head">
+              <strong>RSI_CHALLENGE_CLOSE (0x33 · {{ encoded.closeBytes }} B &le; 80 B)</strong>
+              <button class="copy-link" (click)="copyText('0x33 hex', encoded.closeHex)">Copy hex</button>
+            </div>
+            <div class="lw-code-box">{{ encoded.closeHex }}</div>
+          </div>
+        </div>
+
+        <div class="spec-table-wrap wire-tbl-gap">
+          <table class="spec-table">
+            <thead>
+              <tr><th>Frame</th><th>Byte</th><th>Compact</th><th>Actor</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let w of slot05.wireSpecs">
+                <td class="lw-mono"><strong>{{ w.name }}</strong></td>
+                <td class="lw-mono">{{ w.frameByteHex }}</td>
+                <td class="lw-mono">{{ w.compactBytes }} B</td>
+                <td>{{ w.actor }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION C: REAL MEASURED 3D / 4D / 5D / 6D BENCHMARK MATRIX -->
+    <section class="lw-card">
+      <div class="lw-section-head">
+        <div>
+          <h2>Measured Spartan-over-WHIR 3D–6D Benchmark Matrix (128-bit Keccak-Johnson)</h2>
+          <p>Pinned <code class="lw-mono">worldfnd/whir @ {{ slot05.pins.whirCommit | slice:0:12 }}</code> · Verifier SHA-256 <code class="lw-mono">{{ slot05.pins.verifierBinSha256 | slice:0:16 }}…</code></p>
+        </div>
+        <div class="desk-controls">
+          <a class="lw-btn lw-btn-ghost" [href]="slot05.pins.demoDocUrl" target="_blank" rel="noopener noreferrer">Spec &amp; Benchmarks ↗</a>
+          <a class="lw-btn lw-btn-ghost" [href]="slot05.pins.sourceModuleUrl" target="_blank" rel="noopener noreferrer">zk_slot05.rs ↗</a>
+        </div>
+      </div>
+
+      <div class="spec-table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Challenge</th>
+              <th>Dim / Neighbors</th>
+              <th>R1CS (Padded)</th>
+              <th>Mode</th>
+              <th>Proof Size</th>
+              <th>CPU Prover</th>
+              <th>CPU Verifier</th>
+              <th>Payout</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let b of slot05.benchmarks">
+              <td class="lw-mono"><strong>{{ b.slug }}</strong></td>
+              <td class="lw-mono">{{ b.dim }}D · {{ b.neighbors }} ({{ b.neighborhoodLabel }})</td>
+              <td class="lw-mono">{{ b.r1csUsed | number }} ({{ b.r1csPadded | number }})</td>
+              <td class="lw-mono">{{ b.mode }}</td>
+              <td class="lw-mono">{{ b.proofKiB }}</td>
+              <td class="lw-mono">{{ b.proverMs }} ms</td>
+              <td class="lw-mono cyan">{{ b.verifierMs }} ms</td>
+              <td class="lw-mono mint">{{ b.payoutAtoms | number }} RSITOK</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>

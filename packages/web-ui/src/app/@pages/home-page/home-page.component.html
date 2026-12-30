@@ -24,17 +24,12 @@
           <button class="lw-btn lw-btn-primary" (click)="openClearingDesk()">
             Open ZK BTC Clearing Desk
           </button>
-          <button class="lw-btn lw-btn-btc" (click)="focusBondSlashDemo()">
+          <button class="lw-btn lw-btn-btc" (click)="openRsiChallenges()">
+            CompactRSI ZK Challenges (Slot 0x05)
+          </button>
+          <button class="lw-btn lw-btn-ghost" (click)="focusBondSlashDemo()">
             Inspect Bond-Slash Flow
           </button>
-          <a
-            class="lw-btn lw-btn-ghost"
-            [href]="slot04.pins.demoDocUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Verified Spec &amp; Proofs ↗
-          </a>
         </div>
 
         <div class="hero-strip">
@@ -110,6 +105,41 @@
     </section>
 
     <!-- SECTION 2: INTERACTIVE TWO-TRACK SETTLEMENT WALKTHROUGH -->
+    <section class="lw-card">
+      <div class="lw-section-head">
+        <div>
+          <div class="lw-eyebrow" style="margin-bottom:0.45rem">
+            <span class="lw-eyebrow-dot"></span>
+            NEW · SLOT 0x05 · COMPACTRSI VERIFIABLE RESEARCH PAYOUTS
+          </div>
+          <h2>Task Graphs &amp; 3D–6D Local Maxima Settled in TradeLayer Tokens</h2>
+          <p>
+            Prove a 4-node CompactRSI research DAG plus exhaustive 3D (26 Moore), 4D (80 Moore), 5D (242 Moore), or 6D local maxima &amp; Pareto non-dominance in 128-bit Keccak-WHIR (<code class="lw-mono">TLRC</code>) and settle deterministic <code class="lw-mono">RSITOK</code> bounties keylessly on Bitcoin (<code class="lw-mono">0x30..=0x33</code> &le; 71 B).
+          </p>
+        </div>
+        <button class="lw-btn lw-btn-primary" (click)="openRsiChallenges()">
+          Launch RSI Challenges Studio →
+        </button>
+      </div>
+      <div class="pillars-grid">
+        <div class="metric-tile">
+          <span class="metric-k">4-Node SHA-256 Task Graph</span>
+          <span class="metric-v lw-mono">2-Block Chain</span>
+          <span class="metric-s">Topologically proves score gates &amp; artifact hashes into task_graph_root</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-k">D&ge;3 Local Maxima + Pareto</span>
+          <span class="metric-v lw-mono accent-mint">26 / 80 / 242 nb</span>
+          <span class="metric-s">Exact in-circuit 3D–6D neighborhood peaks &amp; 4-baseline skyline lift</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-k">Zero-Knowledge Peak Nullifiers</span>
+          <span class="metric-v lw-mono accent-cyan">246–546 ms Verify</span>
+          <span class="metric-s">Hides coordinates under --zk, blocks duplicate claims &amp; payout hijacks</span>
+        </div>
+      </div>
+    </section>
+
     <section id="slot04-flow-section" class="lw-card">
       <div class="lw-section-head">
         <div>

@@ -40,6 +40,12 @@ export class HeaderComponent implements OnInit, OnDestroy {
        needAuthToShow: false,
     },
     {
+       id: 8,
+       name: 'RSI Challenges',
+       link: '/rsi-challenges',
+       needAuthToShow: false,
+    },
+    {
        id: 4,
        name: 'Futures Trading',
        link: '/futures',
